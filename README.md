@@ -22,8 +22,8 @@ composeApp/src/
 
 ## Derleme
 
-Android Studio gerekmez. GitHub'a her gönderimde Actions APK ve .deb üretir
-(**Actions → son çalışma → Artifacts**).
+Android Studio gerekmez. GitHub'a her gönderimde Actions APK, Linux .deb ve
+Windows .msi üretir (**Actions → son çalışma → Artifacts**).
 
 Yerelde (JDK 17+ ve Android SDK ile):
 
@@ -31,11 +31,21 @@ Yerelde (JDK 17+ ve Android SDK ile):
 ./gradlew :composeApp:assembleDebug     # APK
 ./gradlew :composeApp:run               # Linux'ta çalıştır
 ./gradlew :composeApp:desktopTest       # testler
+./gradlew :composeApp:packageDeb        # Linux .deb (fakeroot gerekir)
+./gradlew :composeApp:createDistributable  # Linux, kurulumsuz klasör
+```
+
+Windows kurucusu (.msi/.exe) yalnızca Windows'ta derlenir (`packageMsi`). Linux'ta
+kurulumsuz Windows paketi için [Temurin JRE](https://adoptium.net) (Windows x64 zip)
+indirip şunu çalıştırın:
+
+```bash
+packaging/windows-zip.sh OpenJDK21U-jre_x64_windows_hotspot_*.zip
 ```
 
 ## Bilinen sınırlamalar
 
-- Linux'ta alarm yalnızca uygulama açıkken çalar.
+- Masaüstünde (Linux, Windows) alarm yalnızca uygulama açıkken çalar.
 - Fransızca, İspanyolca ve Almanca çeviriler henüz ana dili bu diller olan biri tarafından gözden geçirilmedi.
 
 ## Logo

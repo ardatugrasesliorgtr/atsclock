@@ -37,7 +37,15 @@ kotlin {
         }
         val desktopMain by getting {
             dependencies {
-                implementation(compose.desktop.currentOs)
+                // Varsayılan: derlenen işletim sisteminin yerel grafik kitaplığı (Skiko).
+                // Linux'ta Windows zip'i için: -Psaat.target=windows (bkz. packaging/windows-zip.sh)
+                implementation(
+                    when (project.findProperty("saat.target")) {
+                        "windows" -> compose.desktop.windows_x64
+                        "linux" -> compose.desktop.linux_x64
+                        else -> compose.desktop.currentOs
+                    },
+                )
                 implementation(libs.coroutines.swing)
             }
         }
@@ -86,12 +94,30 @@ compose.desktop {
     application {
         mainClass = "org.ats.clock.MainKt"
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
+            // Msi/Exe yalnızca Windows'ta, Deb/Rpm yalnızca Linux'ta üretilebilir (jpackage çapraz derlemez).
+            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage, TargetFormat.Msi, TargetFormat.Exe)
             packageName = "saat"
             packageVersion = appVersion
             description = "Açık kaynak, çevrim dışı saat uygulaması"
+            vendor = "Arda Tuğra SESLİ"
             licenseFile.set(rootProject.file("LICENSE"))
-            linux { menuGroup = "Utility" }
+            // Ses için java.desktop yeterli; jlink'in eksik modül bırakmaması için açıkça yazıldı.
+            modules("java.desktop", "java.naming", "jdk.unsupported")
+            linux {
+                menuGroup = "Utility"
+                iconFile.set(rootProject.file("packaging/saat.png"))
+                debMaintainer = "ardatugrasesli@proton.me"
+                appCategory = "Utility"
+            }
+            windows {
+                iconFile.set(rootProject.file("packaging/saat.ico"))
+                menuGroup = "Saat"
+                shortcut = true
+                dirChooser = true
+                perUserInstall = true
+                // Sürüm yükseltmede eski kurulumun üzerine yazılsın diye sabit kalmalı.
+                upgradeUuid = "6f0b7f3e-6c1e-4d8a-9b54-2a1f3c7e9d10"
+            }
         }
     }
 }
