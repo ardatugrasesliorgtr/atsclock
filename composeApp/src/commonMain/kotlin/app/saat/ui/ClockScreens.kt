@@ -2,6 +2,7 @@ package app.saat.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -185,10 +186,10 @@ fun TimerScreen(controller: SaatController) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf(5, 10, 15, 30).forEach { min ->
                     val sel = t.durationMs == min * 60_000L
-                    val bg = when { sel && c.expressive -> c.accent; sel -> c.surfaceHigh; c.expressive -> c.container; else -> c.surface }
-                    val fg = when { sel && c.expressive -> c.onAccent; sel -> c.accent; c.expressive -> c.onContainer; else -> c.text }
+                    val bg = if (sel) c.accent else c.surface
+                    val fg = if (sel) c.onAccent else c.text
                     Box(
-                        Modifier.clip(if (c.expressive) RoundedCornerShape(30) else CircleShape).background(bg)
+                        Modifier.clip(RoundedCornerShape(Radius.medium)).background(bg).border(1.dp, if (sel) bg else c.outline, RoundedCornerShape(Radius.medium))
                             .clickable(role = Role.Button) { controller.setTimerDuration(min * 60_000L) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) { Txt("$min dk", Type.body, fg) }
@@ -285,27 +286,20 @@ private fun ProgressRing(progress: Float, modifier: Modifier = Modifier, content
             val inset = stroke * 1.6f
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension / 2f - inset
-            if (c.expressive) {
-                // İz: düz ince halka; ilerleme: dalgalı kalın yay.
-                val sweep = 360f * progress
-                drawArc(
-                    c.surfaceHigh, -90f + sweep + 6f, (360f - sweep - 12f).coerceAtLeast(0f), false,
-                    Offset(center.x - radius, center.y - radius), androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
-                    style = Stroke(stroke * 0.6f, cap = StrokeCap.Round),
+            // İz: düz ince halka; ilerleme: dalgalı kalın yay.
+            val sweep = 360f * progress
+            drawArc(
+                c.surfaceHigh, -90f + sweep + 6f, (360f - sweep - 12f).coerceAtLeast(0f), false,
+                Offset(center.x - radius, center.y - radius), androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
+                style = Stroke(stroke * 0.6f, cap = StrokeCap.Round),
+            )
+            if (sweep > 0.5f) {
+                drawPath(
+                    wavyArc(center, radius, amplitude = stroke * 0.28f, waves = 20, startDeg = -90f, sweepDeg = sweep, phase = phase),
+                    c.accent, style = Stroke(stroke, cap = StrokeCap.Round),
                 )
-                if (sweep > 0.5f) {
-                    drawPath(
-                        wavyArc(center, radius, amplitude = stroke * 0.28f, waves = 20, startDeg = -90f, sweepDeg = sweep, phase = phase),
-                        c.accent, style = Stroke(stroke, cap = StrokeCap.Round),
-                    )
-                }
-                drawCircle(c.container.copy(alpha = 0.35f), radius - stroke * 1.8f)
-            } else {
-                val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
-                drawArc(c.surfaceHigh, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-                drawArc(c.accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-                drawCircle(c.surface, min(size.width, size.height) / 2f - stroke * 2.2f)
             }
+            drawCircle(c.container.copy(alpha = 0.35f), radius - stroke * 1.8f)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) { content() }
     }

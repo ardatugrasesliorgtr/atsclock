@@ -61,7 +61,9 @@ import androidx.compose.ui.zIndex
 import app.saat.core.SaatController
 import app.saat.core.Tab
 import app.saat.core.ThemeMode
-import app.saat.core.DesignStyle
+import app.saat.core.MONO_ACCENT
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
 
 internal enum class Page(val title: String) {
     HOME("Ayarlar"), THEME("Tema ve renk"), NAV("Alt menü"), SOUND("Ses ve titreşim"),
@@ -131,55 +133,43 @@ internal fun Home(controller: SaatController, onOpen: (Page) -> Unit, onDismiss:
     val s by controller.settings.collectAsState()
     val missing = rememberPermissions().count { it.granted == false }
 
-    Group("Görünüm")
-    MenuRow(
-        Glyph.Palette, "Tema ve renk",
-        value = if (s.style == DesignStyle.EXPRESSIVE) "Expressive" else themeNames[s.theme], swatch = Color(s.accent),
-    ) { onOpen(Page.THEME) }
-    MenuRow(Glyph.Menu, "Alt menü", value = "${s.tabs.size} sekme") { onOpen(Page.NAV) }
-
-    Group("Alarm")
-    MenuRow(Glyph.Bell, "Ses ve titreşim", value = s.ringtoneName ?: "Varsayılan") { onOpen(Page.SOUND) }
-    MenuRow(Glyph.Stopwatch, "Erteleme ve susma", value = "${s.snoozeMinutes} dk") { onOpen(Page.SNOOZE) }
-    MenuRow(Glyph.Image, "Çalma ekranı") { onOpen(Page.RING) }
-
+    Group("Görünüm") {
+        MenuRow(Glyph.Palette, "Tema ve renk", value = themeNames[s.theme], swatch = s.accent) { onOpen(Page.THEME) }
+        MenuRow(Glyph.Menu, "Alt menü", value = "${s.tabs.size} sekme") { onOpen(Page.NAV) }
+    }
+    Group("Alarm") {
+        MenuRow(Glyph.Bell, "Ses ve titreşim", value = s.ringtoneName ?: "Varsayılan") { onOpen(Page.SOUND) }
+        MenuRow(Glyph.Stopwatch, "Erteleme ve susma", value = "${s.snoozeMinutes} dk") { onOpen(Page.SNOOZE) }
+        MenuRow(Glyph.Image, "Çalma ekranı") { onOpen(Page.RING) }
+    }
     if (rememberPermissions().isNotEmpty()) {
-        Group("Sistem")
-        MenuRow(Glyph.Shield, "İzinler", badge = missing.takeIf { it > 0 }) { onOpen(Page.PERMISSIONS) }
-    }
-
-    Group("Yardım")
-    MenuRow(Glyph.Refresh, "Tanıtımı yeniden göster", chevron = false) {
-        controller.updateSettings { it.copy(onboardingDone = false) }
-        onDismiss()
-    }
-    MenuRow(Glyph.Info, "Hakkında") { onOpen(Page.ABOUT) }
-
-    Spacer(Modifier.height(24.dp))
-    // Örnek tasarımdaki "Bakiye" kartı gibi: vurgu renginde çerçeveli bilgi kartı.
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(c.accent.copy(alpha = 0.10f))
-            .border(1.dp, c.accent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Glyph.Code, c.accent, size = 24.dp)
-        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Txt("Saat $APP_VERSION", Type.body.copy(fontWeight = FontWeight.SemiBold), c.text)
-            Txt("Açık kaynak • Çevrim dışı • Reklamsız", Type.small, c.muted)
+        Group("Sistem") {
+            MenuRow(Glyph.Shield, "İzinler", badge = missing.takeIf { it > 0 }) { onOpen(Page.PERMISSIONS) }
         }
+    }
+    Group("Yardım") {
+        MenuRow(Glyph.Refresh, "Tanıtımı yeniden göster", chevron = false) {
+            controller.updateSettings { it.copy(onboardingDone = false) }
+            onDismiss()
+        }
+        MenuRow(Glyph.Info, "Hakkında") { onOpen(Page.ABOUT) }
     }
 }
 
-/** "MÜŞTERİ PANELİ" tarzı küçük, aralıklı büyük harf grup başlığı. */
+/** Küçük, aralıklı büyük harf grup başlığı ve altında ince çerçeveli kart. */
 @Composable
-private fun Group(title: String) {
+private fun Group(title: String, rows: @Composable ColumnScope.() -> Unit) {
+    val c = LocalSaat.current
     Txt(
         title.uppercase(),
-        TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp),
-        LocalSaat.current.muted,
-        Modifier.padding(start = 12.dp, top = 28.dp, bottom = 8.dp),
+        TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp),
+        c.muted,
+        Modifier.padding(start = 14.dp, top = 24.dp, bottom = 8.dp),
+    )
+    val shape = RoundedCornerShape(Radius.large)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.outline, shape).padding(4.dp),
+        content = rows,
     )
 }
 
@@ -189,27 +179,23 @@ private fun MenuRow(
     title: String,
     value: String? = null,
     badge: Int? = null,
-    swatch: Color? = null,
+    swatch: Long? = null,
     chevron: Boolean = true,
     onClick: () -> Unit,
 ) {
     val c = LocalSaat.current
     Row(
-        Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(if (c.expressive) 20.dp else 14.dp))
+        Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(Radius.medium + 2.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (c.expressive) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(30)).background(c.container), contentAlignment = Alignment.Center) {
-                Icon(glyph, c.onContainer, size = 22.dp)
-            }
-        } else {
-            Icon(glyph, c.text, size = 24.dp)
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(Radius.small + 1.dp)).background(c.container), contentAlignment = Alignment.Center) {
+            Icon(glyph, c.onContainer, size = 21.dp)
         }
-        Txt(title, Type.body.copy(fontSize = 18.sp), c.text, Modifier.weight(1f).padding(start = if (c.expressive) 14.dp else 18.dp))
+        Txt(title, Type.body, c.text, Modifier.weight(1f).padding(start = 14.dp))
         if (value != null) Txt(value, Type.small.copy(fontSize = 15.sp), c.muted, Modifier.padding(end = 8.dp))
-        if (swatch != null) Box(Modifier.padding(end = 8.dp).size(16.dp).clip(CircleShape).background(swatch))
+        if (swatch != null) AccentDot(swatch, Modifier.padding(end = 8.dp).size(16.dp))
         if (badge != null) {
             Box(Modifier.padding(end = 8.dp).size(28.dp).clip(CircleShape).background(c.text), contentAlignment = Alignment.Center) {
                 Txt("$badge", TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold), c.background)
@@ -233,29 +219,48 @@ private fun Label(title: String) {
 internal fun ThemePage(controller: SaatController) = Inset {
     val c = LocalSaat.current
     val s by controller.settings.collectAsState()
-    Label("Tasarım stili")
-    Options(listOf(DesignStyle.EXPRESSIVE to "Expressive", DesignStyle.CLASSIC to "Klasik"), s.style) { v ->
-        controller.updateSettings { it.copy(style = v) }
-    }
     Label("Tema")
     Options(themeNames.toList(), s.theme) { m -> controller.updateSettings { it.copy(theme = m) } }
-    Spacer(Modifier.height(8.dp))
-    SwitchRow(
-        "Arka plan ışıltısı", s.glow, { v -> controller.updateSettings { it.copy(glow = v) } },
-        description = "Vurgu renginde yumuşak bir parıltı",
-    )
     Label("Vurgu rengi")
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AccentChoices.forEach { argb ->
             val sel = s.accent == argb
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color(argb))
-                    .border(if (sel) 3.dp else 0.dp, if (sel) c.text else Color.Transparent, CircleShape)
+                Modifier.size(40.dp).clip(CircleShape)
+                    .border(if (sel) 3.dp else 1.dp, if (sel) c.text else c.outline, CircleShape)
+                    .padding(if (sel) 5.dp else 0.dp)
                     .clickable(role = Role.RadioButton) { controller.updateSettings { it.copy(accent = argb) } }
-                    .semantics { contentDescription = "Renk" },
-            )
+                    .semantics { contentDescription = if (argb == MONO_ACCENT) "Siyah-beyaz" else "Renk" },
+            ) { AccentDot(argb, Modifier.fillMaxSize()) }
         }
     }
+    Txt(
+        if (s.accent == MONO_ACCENT) "Siyah-beyaz: koyu temada beyaz, açık temada siyah vurgu." else "Renkli vurgu",
+        Type.small, c.muted, Modifier.padding(top = 10.dp),
+    )
+    if (s.accent != MONO_ACCENT) {
+        Spacer(Modifier.height(8.dp))
+        SwitchRow(
+            "Arka plan ışıltısı", s.glow, { v -> controller.updateSettings { it.copy(glow = v) } },
+            description = "Vurgu renginde yumuşak bir parıltı",
+        )
+    }
+}
+
+/** Vurgu rengi noktası; siyah-beyaz seçeneği yarısı siyah yarısı beyaz çizilir. */
+@Composable
+private fun AccentDot(argb: Long, modifier: Modifier) {
+    if (argb != MONO_ACCENT) {
+        Box(modifier.clip(CircleShape).background(Color(argb)))
+        return
+    }
+    Box(
+        modifier.clip(CircleShape).background(
+            Brush.linearGradient(
+                0f to Color(0xFFF5F4EF), 0.5f to Color(0xFFF5F4EF), 0.5f to Color(0xFF141413), 1f to Color(0xFF141413),
+            )
+        ).border(1.dp, Color(0xFF73726C), CircleShape)
+    )
 }
 
 /** Sekmeleri basılı tutup sürükleyerek sıralama. */
@@ -267,11 +272,23 @@ internal fun NavPage(controller: SaatController) = Inset {
     val rowPx = with(LocalDensity.current) { rowHeight.toPx() }
     var dragging by remember { mutableStateOf<Tab?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
+    fun start(tab: Tab) { dragging = tab; offset = 0f }
+    fun stop() { dragging = null; offset = 0f }
+    fun drag(tab: Tab, dy: Float) {
+        offset += dy
+        val tabs = controller.settings.value.tabs
+        val i = tabs.indexOf(tab)
+        if (offset > rowPx / 2 && i < tabs.lastIndex) {
+            controller.moveTab(tab, 1); offset -= rowPx
+        } else if (offset < -rowPx / 2 && i > 0) {
+            controller.moveTab(tab, -1); offset += rowPx
+        }
+    }
 
     Txt("Görünen sekmeler", Type.small.copy(fontSize = 15.sp), c.muted, Modifier.padding(top = 8.dp))
-    Txt("Sırayı değiştirmek için bir sekmeyi basılı tutup sürükle.", Type.small, c.muted, Modifier.padding(bottom = 10.dp))
+    Txt("Sırayı değiştirmek için soldaki tutamaktan sürükle ya da satırı basılı tutup sürükle.", Type.small, c.muted, Modifier.padding(bottom = 10.dp))
 
-    Column(Modifier.clip(RoundedCornerShape(18.dp)).background(c.surface)) {
+    Column(Modifier.clip(RoundedCornerShape(Radius.large)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(Radius.large))) {
         s.tabs.forEach { tab -> key(tab) {
             val isDragged = dragging == tab
             val elevation by animateDpAsState(if (isDragged) 12.dp else 0.dp)
@@ -283,27 +300,25 @@ internal fun NavPage(controller: SaatController) = Inset {
                     .background(if (isDragged) c.surfaceHigh else c.surface, RoundedCornerShape(14.dp))
                     .pointerInput(tab) {
                         detectDragGesturesAfterLongPress(
-                            onDragStart = { dragging = tab; offset = 0f },
-                            onDragEnd = { dragging = null; offset = 0f },
-                            onDragCancel = { dragging = null; offset = 0f },
-                            onDrag = { change, amount ->
-                                change.consume()
-                                offset += amount.y
-                                val tabs = controller.settings.value.tabs
-                                val i = tabs.indexOf(tab)
-                                if (offset > rowPx / 2 && i < tabs.lastIndex) {
-                                    controller.moveTab(tab, 1); offset -= rowPx
-                                } else if (offset < -rowPx / 2 && i > 0) {
-                                    controller.moveTab(tab, -1); offset += rowPx
-                                }
-                            },
+                            onDragStart = { start(tab) }, onDragEnd = ::stop, onDragCancel = ::stop,
+                            onDrag = { change, amount -> change.consume(); drag(tab, amount.y) },
                         )
                     }
-                    .padding(horizontal = 14.dp),
+                    .padding(end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Glyph.Drag, c.muted, size = 20.dp)
-                Spacer(Modifier.width(12.dp))
+                // Tutamak: buradan beklemeden sürüklenir (satırın geri kalanında basılı tutmak gerekir).
+                Box(
+                    Modifier.fillMaxHeight().width(48.dp)
+                        .pointerInput(tab) {
+                            detectDragGestures(
+                                onDragStart = { start(tab) }, onDragEnd = ::stop, onDragCancel = ::stop,
+                                onDrag = { change, amount -> change.consume(); drag(tab, amount.y) },
+                            )
+                        }
+                        .semantics { contentDescription = "${tab.title} sekmesini taşı" },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Glyph.Drag, if (isDragged) c.text else c.muted, size = 22.dp) }
                 Icon(tab.glyph(), c.accent, size = 24.dp)
                 Txt(tab.title, Type.body, c.text, Modifier.weight(1f).padding(start = 14.dp))
                 SaatSwitch(true, { controller.setTabVisible(tab, false) })
@@ -314,13 +329,13 @@ internal fun NavPage(controller: SaatController) = Inset {
     val hidden = Tab.entries.filter { it !in s.tabs }
     if (hidden.isNotEmpty()) {
         Label("Gizli sekmeler")
-        Column(Modifier.clip(RoundedCornerShape(18.dp)).background(c.surface)) {
+        Column(Modifier.clip(RoundedCornerShape(Radius.large)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(Radius.large))) {
             hidden.forEach { tab ->
                 Row(
-                    Modifier.fillMaxWidth().height(rowHeight).padding(horizontal = 14.dp),
+                    Modifier.fillMaxWidth().height(rowHeight).padding(end = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Spacer(Modifier.width(32.dp))
+                    Spacer(Modifier.width(48.dp))
                     Icon(tab.glyph(), c.disabled, size = 24.dp)
                     Txt(tab.title, Type.body, c.muted, Modifier.weight(1f).padding(start = 14.dp))
                     SaatSwitch(false, { controller.setTabVisible(tab, true) })
@@ -332,19 +347,22 @@ internal fun NavPage(controller: SaatController) = Inset {
     Spacer(Modifier.height(12.dp))
     SwitchRow("Simge adlarını göster", s.showTabLabels, { v -> controller.updateSettings { it.copy(showTabLabels = v) } })
     Label("Açılış sekmesi")
-    Row(
-        Modifier.fillMaxWidth().clip(CircleShape).background(c.surface).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        s.tabs.forEach { t ->
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        s.tabs.forEachIndexed { i, t ->
             val sel = t == s.startTab
+            val big = Radius.medium
+            val small = 4.dp
+            val shape = if (sel) RoundedCornerShape(big) else RoundedCornerShape(
+                topStart = if (i == 0) big else small, bottomStart = if (i == 0) big else small,
+                topEnd = if (i == s.tabs.lastIndex) big else small, bottomEnd = if (i == s.tabs.lastIndex) big else small,
+            )
             Box(
-                Modifier.weight(1f).height(44.dp).clip(CircleShape)
-                    .background(if (sel) c.surfaceHigh else Color.Transparent)
+                Modifier.weight(1f).height(48.dp).clip(shape)
+                    .background(if (sel) c.accent else c.surfaceHigh)
                     .clickable(role = Role.RadioButton) { controller.updateSettings { it.copy(startTab = t) } }
                     .semantics { contentDescription = t.title },
                 contentAlignment = Alignment.Center,
-            ) { Icon(t.glyph(), if (sel) c.accent else c.text, size = 22.dp) }
+            ) { Icon(t.glyph(), if (sel) c.onAccent else c.text, size = 22.dp) }
         }
     }
 }
@@ -423,23 +441,36 @@ private fun RingPage(controller: SaatController) = Inset {
 }
 
 @Composable
-private fun AboutPage() = Inset {
+internal fun AboutPage() = Inset {
     val c = LocalSaat.current
+    val shape = RoundedCornerShape(Radius.card)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(c.surface).border(1.dp, c.outline, shape)
+            .padding(vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(72.dp).clip(RoundedCornerShape(Radius.large)).background(c.accent), contentAlignment = Alignment.Center) {
+            Icon(Glyph.Alarm, c.onAccent, size = 40.dp)
+        }
+        Txt("Saat", Type.title.copy(fontSize = 34.sp), c.text, Modifier.padding(top = 14.dp))
+        Txt("Sürüm $APP_VERSION", Type.small, c.muted, Modifier.padding(top = 2.dp))
+    }
+    Spacer(Modifier.height(8.dp))
     listOf(
         Glyph.Code to ("Açık kaynak" to "GPL-3.0 lisanslı. Kodu herkes inceleyebilir, değiştirebilir, paylaşabilir."),
         Glyph.Offline to ("Tamamen çevrim dışı" to "İnternet izni yok. Hiçbir veri cihazdan çıkmaz."),
         Glyph.Shield to ("Reklamsız, takipsiz" to "Analitik, reklam ya da hesap yok."),
     ).forEach { (g, t) ->
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.Top) {
-            Icon(g, c.accent, size = 24.dp)
-            Column(Modifier.padding(start = 16.dp)) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(Radius.small + 1.dp)).background(c.container), contentAlignment = Alignment.Center) {
+                Icon(g, c.onContainer, size = 21.dp)
+            }
+            Column(Modifier.padding(start = 14.dp)) {
                 Txt(t.first, Type.body, c.text)
                 Txt(t.second, Type.small, c.muted)
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
-    Txt("Sürüm $APP_VERSION", Type.small, c.muted)
 }
 
 @Composable
@@ -457,4 +488,4 @@ private fun BackgroundSwatch(selected: Boolean, brush: Brush, description: Strin
 private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
     ChoiceGroup(options, selected, onSelect)
 
-const val APP_VERSION = "0.5.0"
+const val APP_VERSION = "0.6.0"

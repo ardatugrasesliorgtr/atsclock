@@ -24,7 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.saat.core.AppSettings
 import app.saat.core.ThemeMode
-import app.saat.core.DesignStyle
+import app.saat.core.MONO_ACCENT
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
 
 /** Uygulamanın kendi renk seti. Tüm ekranlar buradan okur; tema eklemek = yeni bir SaatColors. */
 data class SaatColors(
@@ -38,93 +40,84 @@ data class SaatColors(
     val accent: Color,
     val onAccent: Color,
     val isDark: Boolean,
-    /** Tonal vurgu kabı (açık mor "Select" düğmeleri gibi). Klasikte surfaceHigh. */
-    val container: Color = surfaceHigh,
-    val onContainer: Color = text,
-    /** İkincil vurgu (pembe "düzenle" düğmesi gibi). */
-    val tertiary: Color = surfaceHigh,
-    val onTertiary: Color = text,
-    val expressive: Boolean = false,
+    /** Tonal kap: vurgu renginin yüzeye karışmış hali (simge kutuları, ikincil düğmeler). */
+    val container: Color,
+    val onContainer: Color,
+    /** İkincil vurgu ("+" düğmesi gibi). */
+    val tertiary: Color,
+    val onTertiary: Color,
+    val mono: Boolean,
 )
 
+/** İlki siyah-beyaz; ikincisi Claude'un kil turuncusuna yakın sıcak bir ton. */
 val AccentChoices = listOf(
-    0xFFE8664A, // mercan
+    MONO_ACCENT,
+    0xFFD97757, // kil
     0xFFE0A84F, // kehribar
     0xFF7BB38A, // adaçayı
     0xFF5FA8D3, // gök
     0xFF9B8AE0, // lavanta
     0xFFE07A9E, // gül
-    0xFFECE6DA, // krem
+)
+
+/** Köşe yuvarlaklıkları: hap yerine yumuşak kare (Claude arayüzündeki gibi). */
+object Radius {
+    val small = 10.dp
+    val medium = 14.dp
+    val large = 20.dp
+    val card = 24.dp
+}
+
+/** Nötr, hafif sıcak gri tabanlar. */
+private data class Base(
+    val background: Color, val surface: Color, val surfaceHigh: Color, val outline: Color,
+    val text: Color, val muted: Color, val disabled: Color,
+)
+
+private val DarkBase = Base(
+    background = Color(0xFF1F1E1D), surface = Color(0xFF2A2927), surfaceHigh = Color(0xFF363533),
+    outline = Color(0xFF3B3A37), text = Color(0xFFF5F4EF), muted = Color(0xFFA6A39A), disabled = Color(0xFF6E6C66),
+)
+private val AmoledBase = Base(
+    background = Color.Black, surface = Color(0xFF151514), surfaceHigh = Color(0xFF232322),
+    outline = Color(0xFF2A2A28), text = Color(0xFFF5F4EF), muted = Color(0xFFA6A39A), disabled = Color(0xFF66645F),
+)
+private val LightBase = Base(
+    background = Color(0xFFFAF9F5), surface = Color(0xFFF0EEE6), surfaceHigh = Color(0xFFE5E2D8),
+    outline = Color(0xFFDEDBD1), text = Color(0xFF141413), muted = Color(0xFF73726C), disabled = Color(0xFFB0ADA4),
 )
 
 fun saatColors(settings: AppSettings, systemDark: Boolean): SaatColors {
-    val dark = when (settings.theme) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.SYSTEM -> systemDark
-        else -> true
+    val base = when (settings.theme) {
+        ThemeMode.LIGHT -> LightBase
+        ThemeMode.AMOLED -> AmoledBase
+        ThemeMode.DARK -> DarkBase
+        ThemeMode.SYSTEM -> if (systemDark) DarkBase else LightBase
     }
-    if (settings.style == DesignStyle.EXPRESSIVE) {
-        return expressive(Color(settings.accent), dark, amoled = settings.theme == ThemeMode.AMOLED)
-    }
-    val accent = Color(settings.accent)
-    val onAccent = if (accent.luminance() > 0.55f) Color(0xFF14110E) else Color(0xFFFFFFFF)
-    return when (settings.theme) {
-        ThemeMode.LIGHT -> light(accent, onAccent)
-        ThemeMode.AMOLED -> dark(accent, onAccent, Color.Black)
-        ThemeMode.DARK -> dark(accent, onAccent, Color(0xFF0A0A0C))
-        ThemeMode.SYSTEM -> if (systemDark) dark(accent, onAccent, Color(0xFF0A0A0C)) else light(accent, onAccent)
-    }
-}
-
-/**
- * Material 3 Expressive esinli tonal palet: tek vurgu renginden açık/koyu tonlar türetilir.
- * Açık temada metin bile vurgu renginin çok koyu bir tonudur; her şey aynı renk ailesinden gelir.
- */
-private fun expressive(seed: Color, dark: Boolean, amoled: Boolean): SaatColors {
-    val (h, sat, _) = seed.hsl()
-    val s = sat.coerceIn(0.35f, 0.75f)
-    // İkincil vurgu: soğuk renklerde tonu 50° ileri (mor → pembe), sıcaklarda 35° geri (mercan → gül).
-    val pinkHue = if (h < 90f || h > 320f) (h + 325f) % 360f else (h + 50f) % 360f
-    fun tone(l: Float, ss: Float = s) = hsl(h, ss, l)
-    return if (!dark) {
-        val accent = tone(0.40f)
-        SaatColors(
-            background = tone(0.985f, s * 0.6f),
-            surface = tone(0.93f, s * 0.55f),
-            surfaceHigh = tone(0.88f, s * 0.6f),
-            outline = tone(0.85f, s * 0.4f),
-            text = tone(0.16f, s * 0.5f),
-            muted = tone(0.40f, s * 0.25f),
-            disabled = tone(0.65f, s * 0.15f),
-            accent = accent,
-            onAccent = Color.White,
-            isDark = false,
-            container = tone(0.82f, s),
-            onContainer = tone(0.22f, s),
-            tertiary = hsl(pinkHue, 0.85f, 0.84f),
-            onTertiary = hsl(pinkHue, 0.6f, 0.25f),
-            expressive = true,
-        )
-    } else {
-        val accent = tone(0.78f)
-        SaatColors(
-            background = if (amoled) Color.Black else tone(0.07f, s * 0.35f),
-            surface = tone(0.12f, s * 0.35f),
-            surfaceHigh = tone(0.18f, s * 0.35f),
-            outline = tone(0.20f, s * 0.3f),
-            text = tone(0.92f, s * 0.4f),
-            muted = tone(0.70f, s * 0.2f),
-            disabled = tone(0.45f, s * 0.12f),
-            accent = accent,
-            onAccent = tone(0.15f),
-            isDark = true,
-            container = tone(0.22f, s * 0.55f),
-            onContainer = tone(0.90f, s),
-            tertiary = hsl(pinkHue, 0.75f, 0.80f),
-            onTertiary = hsl(pinkHue, 0.6f, 0.18f),
-            expressive = true,
+    val dark = base !== LightBase
+    if (settings.accent == MONO_ACCENT) {
+        return SaatColors(
+            base.background, base.surface, base.surfaceHigh, base.outline, base.text, base.muted, base.disabled,
+            accent = base.text, onAccent = base.background, isDark = dark,
+            container = base.surfaceHigh, onContainer = base.text,
+            tertiary = base.text, onTertiary = base.background, mono = true,
         )
     }
+    val seed = Color(settings.accent)
+    val (h, _, _) = seed.hsl()
+    // İkincil vurgu: soğuk renklerde tonu 50° ileri (mor → pembe), sıcaklarda 35° geri (kil → gül).
+    val tHue = if (h < 90f || h > 320f) (h + 325f) % 360f else (h + 50f) % 360f
+    return SaatColors(
+        base.background, base.surface, base.surfaceHigh, base.outline, base.text, base.muted, base.disabled,
+        accent = seed,
+        onAccent = if (seed.luminance() > 0.55f) Color(0xFF141413) else Color.White,
+        isDark = dark,
+        container = lerp(base.surfaceHigh, seed, if (dark) 0.30f else 0.22f),
+        onContainer = base.text,
+        tertiary = if (dark) hsl(tHue, 0.75f, 0.80f) else hsl(tHue, 0.85f, 0.86f),
+        onTertiary = if (dark) hsl(tHue, 0.6f, 0.18f) else hsl(tHue, 0.6f, 0.25f),
+        mono = false,
+    )
 }
 
 private fun Color.hsl(): Triple<Float, Float, Float> {
@@ -159,33 +152,7 @@ private fun hsl(h: Float, s: Float, l: Float): Color {
 
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
-private fun dark(accent: Color, onAccent: Color, bg: Color) = SaatColors(
-    background = bg,
-    surface = Color(0xFF141416),
-    surfaceHigh = Color(0xFF26262A),
-    outline = Color(0xFF242427),
-    text = Color(0xFFF3EDE4),
-    muted = Color(0xFF8C8A86),
-    disabled = Color(0xFF6A6966),
-    accent = accent,
-    onAccent = onAccent,
-    isDark = true,
-)
-
-private fun light(accent: Color, onAccent: Color) = SaatColors(
-    background = Color(0xFFF6F2EA),
-    surface = Color(0xFFECE7DD),
-    surfaceHigh = Color(0xFFDDD6CA),
-    outline = Color(0xFFDAD3C7),
-    text = Color(0xFF1A1714),
-    muted = Color(0xFF6F6A63),
-    disabled = Color(0xFFA29C93),
-    accent = accent,
-    onAccent = onAccent,
-    isDark = false,
-)
-
-val LocalSaat = staticCompositionLocalOf { dark(Color(0xFFE8664A), Color.White, Color(0xFF0A0A0C)) }
+val LocalSaat = staticCompositionLocalOf { saatColors(AppSettings(), true) }
 
 object Type {
     val title = TextStyle(fontFamily = FontFamily.Serif, fontSize = 40.sp, fontWeight = FontWeight.Normal)
@@ -252,7 +219,7 @@ fun SaatBackground(modifier: Modifier = Modifier, content: @Composable () -> Uni
     val strength = if (c.isDark) 0.20f else 0.12f
     Box(
         modifier.fillMaxSize().background(c.background).drawBehind {
-            if (!glow || c.expressive) return@drawBehind
+            if (!glow || c.mono) return@drawBehind
             drawRect(
                 Brush.radialGradient(
                     listOf(c.accent.copy(alpha = strength), Color.Transparent),

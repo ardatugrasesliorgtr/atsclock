@@ -23,9 +23,8 @@ data class Alarm(
 @Serializable
 enum class ThemeMode { SYSTEM, DARK, AMOLED, LIGHT }
 
-/** Klasik: sade, serif başlıklı. Expressive: tonal renkler, şekil değiştiren düğmeler (Material 3 Expressive esinli). */
-@Serializable
-enum class DesignStyle { CLASSIC, EXPRESSIVE }
+/** Vurgu rengi olarak "siyah-beyaz": koyu temada beyaz, açık temada siyah. */
+const val MONO_ACCENT: Long = 0L
 
 /** Alt menü sekmeleri. */
 @Serializable
@@ -34,9 +33,8 @@ enum class Tab(val title: String) { WORLD("Dünya saati"), STOPWATCH("Kronometre
 @Serializable
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
-    val style: DesignStyle = DesignStyle.EXPRESSIVE,
-    /** ARGB renk. */
-    val accent: Long = 0xFFE8664A,
+    /** ARGB renk ya da [MONO_ACCENT]. */
+    val accent: Long = MONO_ACCENT,
     val snoozeMinutes: Int = 10,
     /** Kapatılmazsa alarm kaç dakika sonra susar. */
     val ringMinutes: Int = 10,
@@ -61,7 +59,9 @@ data class AppSettings(
     /** Ses sıfırdan başlayıp yavaşça yükselir. */
     val gradualVolume: Boolean = true,
     /** Arka planda vurgu renginde hafif ışıltı. */
-    val glow: Boolean = true,
+    val glow: Boolean = false,
+    /** Ayar dosyası sürümü; [SaatController.migrate] kullanır. */
+    val schema: Int = 0,
 )
 
 /** Şu an çalan alarm (ya da zamanlayıcı). */

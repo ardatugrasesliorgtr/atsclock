@@ -1,6 +1,7 @@
 package app.saat.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -145,7 +146,7 @@ private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, o
     val shape = cardShape()
     Box {
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(c.surface)
+            Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.outline, shape)
                 .combinedClickable(onClick = onClick, onLongClick = { menu = true }, onLongClickLabel = "Seçenekler")
                 .padding(horizontal = 24.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -197,7 +198,7 @@ fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
             // Kaydırma yokken arka planı çizme: kart kenarında hale bırakmasın.
             if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             Row(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(c.surfaceHigh).padding(horizontal = 24.dp),
+                Modifier.fillMaxSize().clip(RoundedCornerShape(Radius.card)).background(c.surfaceHigh).padding(horizontal = 24.dp),
                 horizontalArrangement = if (toStart) Arrangement.End else Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

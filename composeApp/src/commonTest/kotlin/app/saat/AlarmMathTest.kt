@@ -1,6 +1,8 @@
 package app.saat
 
 import app.saat.core.Alarm
+import app.saat.core.AppSettings
+import app.saat.core.MONO_ACCENT
 import app.saat.core.AlarmMath
 import app.saat.core.AlarmScheduler
 import app.saat.core.FileStore
@@ -120,5 +122,16 @@ class AlarmMathTest {
         val pending = mutableMapOf<Int, Long>()
         override fun set(key: Int, triggerAtMillis: Long, label: String) { pending[key] = triggerAtMillis }
         override fun cancel(key: Int) { pending.remove(key) }
+    }
+
+    @Test
+    fun oldDefaultAccentMigratesToMono() {
+        val old = AppSettings(accent = 0xFFE8664A, glow = true)
+        val m = SaatController.migrate(old)
+        assertEquals(MONO_ACCENT, m.accent)
+        assertEquals(false, m.glow)
+        assertEquals(1, m.schema)
+        // Kullanıcının seçtiği başka bir renk korunur.
+        assertEquals(0xFF7BB38A, SaatController.migrate(AppSettings(accent = 0xFF7BB38A)).accent)
     }
 }

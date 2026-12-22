@@ -14,6 +14,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val label = intent.getStringExtra(EXTRA_LABEL).orEmpty()
         SaatApplication.controller.onFired(key, label)
         RingService.start(context)
+        Widgets.updateAll(context)
     }
 
     companion object {
@@ -26,7 +27,9 @@ class AlarmReceiver : BroadcastReceiver() {
 /** Telefon yeniden başlayınca, saat/dilim değişince ya da uygulama güncellenince alarmları yeniden kurar. */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in ACTIONS) SaatApplication.controller.rescheduleAll()
+        if (intent.action !in ACTIONS) return
+        SaatApplication.controller.rescheduleAll()
+        Widgets.updateAll(context)
     }
 
     private companion object {

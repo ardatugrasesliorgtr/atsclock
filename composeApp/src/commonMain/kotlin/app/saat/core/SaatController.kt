@@ -24,7 +24,7 @@ class SaatController(
     private val _alarms = MutableStateFlow(load<List<Alarm>>(ALARMS_FILE) ?: emptyList())
     val alarms: StateFlow<List<Alarm>> = _alarms.asStateFlow()
 
-    private val _settings = MutableStateFlow(load<AppSettings>(SETTINGS_FILE) ?: AppSettings())
+    private val _settings = MutableStateFlow(migrate(load<AppSettings>(SETTINGS_FILE) ?: AppSettings()))
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private val _ringing = MutableStateFlow<RingInfo?>(null)
@@ -39,6 +39,10 @@ class SaatController(
         val tz = zone()
         return AlarmMath.nextOccurrence(alarm, clock.now().toLocalDateTime(tz)).toInstant(tz).toEpochMilliseconds()
     }
+
+    /** En yakın açık alarm ve çalacağı an (epoch ms); yoksa null. Widget'lar kullanır. */
+    fun nextAlarm(): Pair<Alarm, Long>? =
+        _alarms.value.filter { it.enabled }.map { it to nextTrigger(it) }.minByOrNull { it.second }
 
     // ---------- Alarmlar ----------
 
@@ -214,6 +218,17 @@ class SaatController(
         const val TIMER_KEY = 0
         private const val ALARMS_FILE = "alarms.json"
         private const val SETTINGS_FILE = "settings.json"
+
+        /** Eski sürümlerin varsayılanlarını yenilerine taşır; kullanıcının kendi seçtiklerine dokunmaz. */
+        internal fun migrate(s: AppSettings): AppSettings {
+            var r = s
+            if (r.schema < 1) {
+                // 0.6.0: varsayılan vurgu mercandan siyah-beyaza, ışıltı kapalıya geçti.
+                if (r.accent == 0xFFE8664A) r = r.copy(accent = MONO_ACCENT, glow = false)
+                r = r.copy(schema = 1)
+            }
+            return r
+        }
         private const val RING_IMAGE_FILE = "ring_background.img"
     }
 }

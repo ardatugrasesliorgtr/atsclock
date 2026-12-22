@@ -71,6 +71,10 @@ object Format {
         "${t.dayOfMonth} ${months[t.monthNumber - 1]} ${shortDays[t.dayOfWeek.ordinal]} ${time(t.hour, t.minute)}"
 
     /** Kronometre: 01:23.45 veya 1:01:23.45 */
+    /** "Çar 06:56" */
+    fun dayTime(t: kotlinx.datetime.LocalDateTime): String =
+        "${shortDays[t.dayOfWeek.ordinal]} ${time(t.hour, t.minute)}"
+
     fun stopwatch(ms: Long): String {
         val cs = (ms / 10) % 100
         val s = (ms / 1000) % 60

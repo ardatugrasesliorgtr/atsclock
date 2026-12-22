@@ -12,12 +12,19 @@ import app.saat.core.AlarmScheduler
 import app.saat.core.FileStore
 import app.saat.core.SaatController
 import java.io.File
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 class SaatApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         controller = SaatController(AndroidFileStore(filesDir), AndroidAlarmScheduler(this))
         createChannels(this)
+        // Alarmlar ya da ayarlar değişince ana ekran widget'larını yenile.
+        MainScope().launch {
+            combine(controller.alarms, controller.settings) { _, _ -> }.collect { Widgets.updateAll(this@SaatApplication) }
+        }
     }
 
     companion object {

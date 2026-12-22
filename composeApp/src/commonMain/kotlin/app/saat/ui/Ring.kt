@@ -121,12 +121,12 @@ fun RingScreen(
                 if (canSnooze) {
                     Box(
                         Modifier.scale(pulse).size(200.dp)
-                            .rotate(if (c.expressive) spin else 0f)
-                            .clip(if (c.expressive) cookie else CircleShape).background(c.accent)
+                            .rotate(spin)
+                            .clip(cookie).background(c.accent)
                             .clickable(role = Role.Button, onClick = onSnooze),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.rotate(if (c.expressive) -spin else 0f)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.rotate(-spin)) {
                             Txt("Ertele", TextStyle(fontSize = 32.sp, fontWeight = FontWeight.SemiBold), c.onAccent)
                             Txt("${settings.snoozeMinutes} dakika", TextStyle(fontSize = 16.sp), c.onAccent.copy(alpha = 0.8f))
                         }

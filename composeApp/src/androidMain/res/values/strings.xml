@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Saat</string>
+    <string name="widget_clock_name">Saat ve sonraki alarm</string>
+    <string name="widget_clock_desc">Büyük saat, tarih ve sıradaki alarm</string>
+    <string name="widget_next_name">Sonraki alarm</string>
+    <string name="widget_next_desc">Sıradaki alarmın saati ve ne kadar kaldığı</string>
 </resources>
