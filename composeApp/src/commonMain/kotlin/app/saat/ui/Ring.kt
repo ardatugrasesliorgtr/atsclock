@@ -1,5 +1,7 @@
 package app.saat.ui
 
+import app.saat.core.t
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -128,7 +130,7 @@ fun RingScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.rotate(-spin)) {
                             Txt("Ertele", TextStyle(fontSize = 32.sp, fontWeight = FontWeight.SemiBold), c.onAccent)
-                            Txt("${settings.snoozeMinutes} dakika", TextStyle(fontSize = 16.sp), c.onAccent.copy(alpha = 0.8f))
+                            Txt(t("{0} dakika", settings.snoozeMinutes), TextStyle(fontSize = 16.sp), c.onAccent.copy(alpha = 0.8f))
                         }
                     }
                 } else {

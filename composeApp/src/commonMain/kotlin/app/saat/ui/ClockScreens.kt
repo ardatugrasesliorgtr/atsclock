@@ -1,5 +1,7 @@
 package app.saat.ui
 
+import app.saat.core.t
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,14 +84,14 @@ fun StopwatchScreen(controller: SaatController) {
                     Txt(Format.stopwatch(elapsed), Type.hugeTime.copy(fontSize = 46.sp, fontWeight = FontWeight.Normal), c.text)
                     if (sw.laps.isNotEmpty()) {
                         val prev = sw.laps.first()
-                        Txt("Tur ${sw.laps.size + 1}  +${Format.stopwatch(elapsed - prev)}", Type.small, c.muted)
+                        Txt(t("Tur {0}", sw.laps.size + 1) + "  +" + Format.stopwatch(elapsed - prev), Type.small, c.muted)
                     }
                 }
             }
             itemsIndexed(sw.laps) { i, lapTotal ->
                 val prev = sw.laps.getOrNull(i + 1) ?: 0L
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
-                    Txt("Tur ${sw.laps.size - i}", Type.body, c.muted, Modifier.weight(1f))
+                    Txt(t("Tur {0}", sw.laps.size - i), Type.body, c.muted, Modifier.weight(1f))
                     Txt("+" + Format.stopwatch(lapTotal - prev), Type.body, c.muted, Modifier.padding(end = 20.dp))
                     Txt(Format.stopwatch(lapTotal), Type.body, c.text)
                 }
@@ -192,7 +194,7 @@ fun TimerScreen(controller: SaatController) {
                         Modifier.clip(RoundedCornerShape(Radius.medium)).background(bg).border(1.dp, if (sel) bg else c.outline, RoundedCornerShape(Radius.medium))
                             .clickable(role = Role.Button) { controller.setTimerDuration(min * 60_000L) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) { Txt("$min dk", Type.body, fg) }
+                    ) { Txt(t("{0} dk", min), Type.body, fg) }
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -205,7 +207,7 @@ fun TimerScreen(controller: SaatController) {
                 modifier = Modifier.padding(top = 12.dp).fillMaxWidth(0.86f),
             ) {
                 Txt(Format.countdown(remaining), Type.hugeTime.copy(fontSize = 54.sp), if (t.isPaused) c.muted else c.text)
-                Txt("Toplam ${Format.countdown(total)}", Type.small, c.muted)
+                Txt(t("Toplam {0}", Format.countdown(total)), Type.small, c.muted)
             }
             Spacer(Modifier.weight(1f))
             Row(

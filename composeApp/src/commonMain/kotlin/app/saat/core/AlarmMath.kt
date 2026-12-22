@@ -22,59 +22,94 @@ object AlarmMath {
 }
 
 object Format {
-    private val shortDays = listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")
-    val dayLetters = listOf("P", "S", "Ç", "P", "C", "C", "P")
+    private val shortDaysByLang = mapOf(
+        Language.TR to listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"),
+        Language.EN to listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+        Language.FR to listOf("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"),
+        Language.ES to listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"),
+        Language.DE to listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
+    )
+    private val lettersByLang = mapOf(
+        Language.TR to listOf("P", "S", "Ç", "P", "C", "C", "P"),
+        Language.EN to listOf("M", "T", "W", "T", "F", "S", "S"),
+        Language.FR to listOf("L", "M", "M", "J", "V", "S", "D"),
+        Language.ES to listOf("L", "M", "X", "J", "V", "S", "D"),
+        Language.DE to listOf("M", "D", "M", "D", "F", "S", "S"),
+    )
+    private val monthsByLang = mapOf(
+        Language.TR to listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"),
+        Language.EN to listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+        Language.FR to listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."),
+        Language.ES to listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"),
+        Language.DE to listOf("Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."),
+    )
+    private val shortDays get() = shortDaysByLang.getValue(I18n.language)
+    private val months get() = monthsByLang.getValue(I18n.language)
+    val dayLetters: List<String> get() = lettersByLang.getValue(I18n.language)
 
     fun two(n: Int) = n.toString().padStart(2, '0')
     fun time(hour: Int, minute: Int) = "${two(hour)}:${two(minute)}"
 
     fun days(days: Set<Int>): String = when {
-        days.isEmpty() -> "Bir kez"
-        days.size == 7 -> "Her gün"
-        days == setOf(1, 2, 3, 4, 5) -> "Hafta içi"
-        days == setOf(6, 7) -> "Hafta sonu"
+        days.isEmpty() -> t("Bir kez")
+        days.size == 7 -> t("Her gün")
+        days == setOf(1, 2, 3, 4, 5) -> t("Hafta içi")
+        days == setOf(6, 7) -> t("Hafta sonu")
         else -> days.sorted().joinToString(", ") { shortDays[it - 1] }
     }
 
-    /** "7 sa 12 dk sonra" gibi. */
+    /** "1 sa 2 dk sonra" gibi. */
     fun remaining(ms: Long): String {
         val totalMin = (ms + 59_999) / 60_000
         val d = totalMin / (24 * 60)
         val h = (totalMin / 60) % 24
         val m = totalMin % 60
-        return buildString {
-            if (d > 0) append("$d gün ")
-            if (h > 0) append("$h sa ")
-            if (m > 0 || (d == 0L && h == 0L)) append("$m dk ")
-            append("sonra")
+        val parts = buildList {
+            if (d > 0) add(t("{0} gün", d))
+            if (h > 0) add(t("{0} sa", h))
+            if (m > 0 || (d == 0L && h == 0L)) add(t("{0} dk", m))
         }
+        return t("{0} sonra", parts.joinToString(" "))
     }
 
-    /** "18 saat 49 dakika" gibi, ana başlık için. */
-    fun remainingLong(ms: Long): String {
+    private fun plural(n: Long, one: String, other: String) = if (n == 1L) t(one) else t(other, n)
+
+    /** "18 saat 49 dakika" gibi; bir dakikadan azsa null. */
+    fun durationLong(ms: Long): String? {
         val totalMin = (ms + 59_999) / 60_000
+        if (totalMin <= 1) return null
         val d = totalMin / (24 * 60)
         val h = (totalMin / 60) % 24
         val m = totalMin % 60
-        if (totalMin <= 1) return "1 dakikadan kısa sürede"
         return listOfNotNull(
-            d.takeIf { it > 0 }?.let { "$it gün" },
-            h.takeIf { it > 0 }?.let { "$it saat" },
-            m.takeIf { it > 0 && d == 0L }?.let { "$it dakika" },
-        ).joinToString(" ") + " içinde"
+            d.takeIf { it > 0 }?.let { plural(it, "1 gün", "{0} gün") },
+            h.takeIf { it > 0 }?.let { plural(it, "1 saat", "{0} saat") },
+            m.takeIf { it > 0 && d == 0L }?.let { plural(it, "1 dakika", "{0} dakika") },
+        ).joinToString(" ")
     }
 
-    private val months = listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara")
+    /** "18 saat 49 dakika içinde" */
+    fun remainingLong(ms: Long): String =
+        durationLong(ms)?.let { t("{0} içinde", it) } ?: t("1 dakikadan kısa sürede")
 
-    /** "23 Ara Çar 06:56" */
-    fun dateTime(t: kotlinx.datetime.LocalDateTime): String =
-        "${t.dayOfMonth} ${months[t.monthNumber - 1]} ${shortDays[t.dayOfWeek.ordinal]} ${time(t.hour, t.minute)}"
+    /** "23 Ara Çar 06:56" (dile göre sıralanır). */
+    fun dateTime(t: kotlinx.datetime.LocalDateTime): String {
+        val day = shortDays[t.dayOfWeek.ordinal]
+        val month = months[t.monthNumber - 1]
+        val clock = time(t.hour, t.minute)
+        return when (I18n.language) {
+            Language.TR -> "${t.dayOfMonth} $month $day $clock"
+            Language.DE -> "$day, ${t.dayOfMonth}. $month $clock"
+            Language.EN -> "$day, $month ${t.dayOfMonth} $clock"
+            else -> "$day ${t.dayOfMonth} $month $clock"
+        }
+    }
 
-    /** Kronometre: 01:23.45 veya 1:01:23.45 */
     /** "Çar 06:56" */
     fun dayTime(t: kotlinx.datetime.LocalDateTime): String =
         "${shortDays[t.dayOfWeek.ordinal]} ${time(t.hour, t.minute)}"
 
+    /** Kronometre: 01:23.45 veya 1:01:23.45 */
     fun stopwatch(ms: Long): String {
         val cs = (ms / 10) % 100
         val s = (ms / 1000) % 60

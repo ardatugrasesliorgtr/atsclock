@@ -38,6 +38,8 @@ interface PlatformActions {
     fun pickImage(onResult: (ByteArray?) -> Unit)
 
     val canPickRingtone: Boolean get() = false
+    /** Ana ekran widget'ları var mı (yalnızca Android). */
+    val hasWidgets: Boolean get() = false
     /** Zil sesi seçtirir. Sonuç: (uri, ad); uri null ise "varsayılan" seçilmiştir. Vazgeçilirse çağrılmaz. */
     fun pickRingtone(current: String?, onResult: (uri: String?, name: String?) -> Unit) {}
 }

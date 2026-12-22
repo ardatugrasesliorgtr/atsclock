@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_clock_name">Horloge et prochaine alarme</string>
+    <string name="widget_clock_desc">Grande horloge, date et prochaine alarme</string>
+    <string name="widget_next_name">Prochaine alarme</string>
+    <string name="widget_next_desc">Heure et jour de la prochaine alarme</string>
+    <string name="widget_analog_name">Horloge analogique</string>
+    <string name="widget_analog_desc">Horloge ronde à cadran gradué</string>
+    <string name="widget_digital_name">Horloge numérique</string>
+    <string name="widget_digital_desc">Grande heure à empattements et date</string>
+</resources>

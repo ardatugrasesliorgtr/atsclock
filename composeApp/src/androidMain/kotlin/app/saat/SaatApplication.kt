@@ -1,5 +1,6 @@
 package app.saat
 
+import app.saat.core.t
 import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationChannel
@@ -37,8 +38,8 @@ class SaatApplication : Application() {
         fun createChannels(context: Context) {
             if (Build.VERSION.SDK_INT < 26) return
             val nm = context.getSystemService(NotificationManager::class.java)
-            val ch = NotificationChannel(CHANNEL_ALARM, "Çalan alarmlar", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Alarm ve zamanlayıcı çalarken gösterilir"
+            val ch = NotificationChannel(CHANNEL_ALARM, t("Çalan alarmlar"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = t("Alarm ve zamanlayıcı çalarken gösterilir")
                 setSound(null, null) // Sesi RingService çalar.
                 enableVibration(false)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC

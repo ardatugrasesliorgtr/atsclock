@@ -9,7 +9,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.widget.RemoteViews
 import app.saat.core.Format
-import app.saat.core.MONO_ACCENT
+import app.saat.core.t
+import app.saat.core.widgetStyle
 import app.saat.core.ThemeMode
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
@@ -40,14 +41,13 @@ class DigitalClockWidget : AppWidgetProvider() {
  * alarm bilgisi alarmlar/ayarlar değişince, alarm çalınca ve yarım saatte bir yenilenir.
  */
 object Widgets {
-    private data class Palette(val bg: Int, val chip: Int, val text: Int, val muted: Int, val accent: Int)
-
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
-        val clockIds = manager.getAppWidgetIds(ComponentName(context, ClockWidget::class.java))
-        val nextIds = manager.getAppWidgetIds(ComponentName(context, NextAlarmWidget::class.java))
-        val analogIds = manager.getAppWidgetIds(ComponentName(context, AnalogClockWidget::class.java))
-        val digitalIds = manager.getAppWidgetIds(ComponentName(context, DigitalClockWidget::class.java))
+        fun ids(cls: Class<*>) = manager.getAppWidgetIds(ComponentName(context, cls))
+        val clockIds = ids(ClockWidget::class.java)
+        val nextIds = ids(NextAlarmWidget::class.java)
+        val analogIds = ids(AnalogClockWidget::class.java)
+        val digitalIds = ids(DigitalClockWidget::class.java)
         if (clockIds.isEmpty() && nextIds.isEmpty() && analogIds.isEmpty() && digitalIds.isEmpty()) return
 
         val controller = SaatApplication.controller
@@ -58,12 +58,10 @@ object Widgets {
                 (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             else -> true
         }
-        val p = if (dark) {
-            Palette(R.drawable.widget_bg_dark, R.drawable.widget_chip_dark, 0xFFF5F4EF.toInt(), 0xFFA6A39A.toInt(), 0xFFF5F4EF.toInt())
-        } else {
-            Palette(R.drawable.widget_bg_light, R.drawable.widget_chip_light, 0xFF141413.toInt(), 0xFF73726C.toInt(), 0xFF141413.toInt())
-        }
-        val accent = if (settings.accent == MONO_ACCENT) p.accent else settings.accent.toInt()
+        val st = widgetStyle(settings, dark)
+        val text = st.text.toInt()
+        val muted = st.muted.toInt()
+        val chip = if (st.lightInk) R.drawable.widget_chip_dark else R.drawable.widget_chip_light
 
         val next = controller.nextAlarm()
         val tz = TimeZone.currentSystemDefault()
@@ -75,48 +73,53 @@ object Widgets {
             PendingIntent.FLAG_UPDATE_CURRENT or SaatApplication.immutableFlag(),
         )
 
+        /** Zemin: beyaz şekli istenen renge boya, saydamlığı uygula. */
+        fun RemoteViews.background() {
+            setInt(R.id.bg, "setColorFilter", (st.bg or 0xFF000000).toInt())
+            setInt(R.id.bg, "setImageAlpha", st.alpha)
+            setOnClickPendingIntent(R.id.root, open)
+        }
+
         for (id in clockIds) {
             val v = RemoteViews(context.packageName, R.layout.widget_clock)
-            v.setInt(R.id.root, "setBackgroundResource", p.bg)
-            v.setInt(R.id.alarm_row, "setBackgroundResource", p.chip)
-            v.setTextColor(R.id.time, p.text)
-            v.setTextColor(R.id.date, p.muted)
-            v.setTextColor(R.id.alarm_text, p.text)
-            v.setInt(R.id.alarm_icon, "setColorFilter", accent)
-            v.setTextViewText(R.id.alarm_text, whenText?.let { if (label != null) "$it · $label" else it } ?: "Alarm yok")
-            v.setOnClickPendingIntent(R.id.root, open)
+            v.background()
+            v.setInt(R.id.alarm_row, "setBackgroundResource", chip)
+            v.setTextColor(R.id.time, text)
+            v.setTextColor(R.id.date, muted)
+            v.setTextColor(R.id.alarm_text, text)
+            v.setInt(R.id.alarm_icon, "setColorFilter", st.accent.toInt())
+            v.setTextViewText(R.id.alarm_text, whenText?.let { if (label != null) "$it · $label" else it } ?: t("Alarm yok"))
             manager.updateAppWidget(id, v)
         }
         for (id in analogIds) {
-            val v = RemoteViews(context.packageName, if (dark) R.layout.widget_analog_dark else R.layout.widget_analog_light)
-            v.setOnClickPendingIntent(R.id.root, open)
+            // Akrep/yelkovan rengi Android 12 öncesinde koddan değişmez: zemine göre açık ya da koyu takım seçilir.
+            val v = RemoteViews(context.packageName, if (st.lightInk) R.layout.widget_analog_dark else R.layout.widget_analog_light)
+            v.background()
             manager.updateAppWidget(id, v)
         }
         for (id in digitalIds) {
             val v = RemoteViews(context.packageName, R.layout.widget_digital)
-            v.setInt(R.id.root, "setBackgroundResource", p.bg)
-            v.setTextColor(R.id.time, p.text)
-            v.setTextColor(R.id.date, p.muted)
-            v.setOnClickPendingIntent(R.id.root, open)
+            v.background()
+            v.setTextColor(R.id.time, text)
+            v.setTextColor(R.id.date, muted)
             manager.updateAppWidget(id, v)
         }
         for (id in nextIds) {
             val v = RemoteViews(context.packageName, R.layout.widget_next_alarm)
-            v.setInt(R.id.root, "setBackgroundResource", p.bg)
-            v.setInt(R.id.icon_box, "setBackgroundResource", p.chip)
-            v.setInt(R.id.alarm_icon, "setColorFilter", accent)
-            v.setTextColor(R.id.alarm_time, p.text)
-            v.setTextColor(R.id.alarm_sub, p.muted)
+            v.background()
+            v.setInt(R.id.icon_box, "setBackgroundResource", chip)
+            v.setInt(R.id.alarm_icon, "setColorFilter", st.accent.toInt())
+            v.setTextColor(R.id.alarm_time, text)
+            v.setTextColor(R.id.alarm_sub, muted)
             if (next == null) {
-                v.setTextViewText(R.id.alarm_time, "Alarm yok")
-                v.setTextViewText(R.id.alarm_sub, "Kurmak için dokun")
+                v.setTextViewText(R.id.alarm_time, t("Alarm yok"))
+                v.setTextViewText(R.id.alarm_sub, t("Kurmak için dokun"))
             } else {
                 val alarm = next.first
                 v.setTextViewText(R.id.alarm_time, Format.time(alarm.hour, alarm.minute))
                 val day = whenText!!.substringBefore(' ')
                 v.setTextViewText(R.id.alarm_sub, listOfNotNull(day, label).joinToString(" · "))
             }
-            v.setOnClickPendingIntent(R.id.root, open)
             manager.updateAppWidget(id, v)
         }
     }

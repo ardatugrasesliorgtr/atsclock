@@ -62,12 +62,19 @@ import app.saat.core.SaatController
 import app.saat.core.Tab
 import app.saat.core.ThemeMode
 import app.saat.core.MONO_ACCENT
+import app.saat.core.Language
+import app.saat.core.I18n
+import app.saat.core.t
+import app.saat.core.widgetStyle
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.fillMaxHeight
 
 internal enum class Page(val title: String) {
     HOME("Ayarlar"), THEME("Tema ve renk"), NAV("Alt menü"), SOUND("Ses ve titreşim"),
     SNOOZE("Erteleme ve susma"), RING("Çalma ekranı"), PERMISSIONS("İzinler"), ABOUT("Hakkında"),
+    WIDGETS("Widget'lar"), LANGUAGE("Dil"),
 }
 
 private val themeNames = mapOf(
@@ -116,6 +123,8 @@ fun SettingsDialog(controller: SaatController, onDismiss: () -> Unit) {
                             Page.RING -> RingPage(controller)
                             Page.PERMISSIONS -> Inset { PermissionList(rememberPermissions()) }
                             Page.ABOUT -> AboutPage()
+                            Page.WIDGETS -> WidgetPage(controller)
+                            Page.LANGUAGE -> LanguagePage(controller)
                         }
                         Spacer(Modifier.height(32.dp))
                     }
@@ -135,11 +144,13 @@ internal fun Home(controller: SaatController, onOpen: (Page) -> Unit, onDismiss:
 
     Group("Görünüm") {
         MenuRow(Glyph.Palette, "Tema ve renk", value = themeNames[s.theme], swatch = s.accent) { onOpen(Page.THEME) }
-        MenuRow(Glyph.Menu, "Alt menü", value = "${s.tabs.size} sekme") { onOpen(Page.NAV) }
+        MenuRow(Glyph.Menu, "Alt menü", value = t("{0} sekme", s.tabs.size)) { onOpen(Page.NAV) }
+        if (LocalPlatform.current.hasWidgets) MenuRow(Glyph.Widgets, "Widget'lar") { onOpen(Page.WIDGETS) }
+        MenuRow(Glyph.Language, "Dil", value = s.language.label) { onOpen(Page.LANGUAGE) }
     }
     Group("Alarm") {
         MenuRow(Glyph.Bell, "Ses ve titreşim", value = s.ringtoneName ?: "Varsayılan") { onOpen(Page.SOUND) }
-        MenuRow(Glyph.Stopwatch, "Erteleme ve susma", value = "${s.snoozeMinutes} dk") { onOpen(Page.SNOOZE) }
+        MenuRow(Glyph.Stopwatch, "Erteleme ve susma", value = t("{0} dk", s.snoozeMinutes)) { onOpen(Page.SNOOZE) }
         MenuRow(Glyph.Image, "Çalma ekranı") { onOpen(Page.RING) }
     }
     if (rememberPermissions().isNotEmpty()) {
@@ -161,10 +172,12 @@ internal fun Home(controller: SaatController, onOpen: (Page) -> Unit, onDismiss:
 private fun Group(title: String, rows: @Composable ColumnScope.() -> Unit) {
     val c = LocalSaat.current
     Txt(
-        title.uppercase(),
+        // Türkçede "i" → "İ" doğru büyüsün diye dile göre büyük harf.
+        t(title).let { if (I18n.language == Language.TR) it.replace('i', 'İ').uppercase() else it.uppercase() },
         TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp),
         c.muted,
         Modifier.padding(start = 14.dp, top = 24.dp, bottom = 8.dp),
+        translate = false,
     )
     val shape = RoundedCornerShape(Radius.large)
     Column(
@@ -219,23 +232,37 @@ private fun Label(title: String) {
 internal fun ThemePage(controller: SaatController) = Inset {
     val c = LocalSaat.current
     val s by controller.settings.collectAsState()
+    var picking by remember { mutableStateOf(false) }
     Label("Tema")
     Options(themeNames.toList(), s.theme) { m -> controller.updateSettings { it.copy(theme = m) } }
     Label("Vurgu rengi")
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AccentChoices.forEach { argb ->
             val sel = s.accent == argb
             Box(
-                Modifier.size(40.dp).clip(CircleShape)
+                Modifier.size(38.dp).clip(CircleShape)
                     .border(if (sel) 3.dp else 1.dp, if (sel) c.text else c.outline, CircleShape)
                     .padding(if (sel) 5.dp else 0.dp)
                     .clickable(role = Role.RadioButton) { controller.updateSettings { it.copy(accent = argb) } }
-                    .semantics { contentDescription = if (argb == MONO_ACCENT) "Siyah-beyaz" else "Renk" },
+                    .semantics { contentDescription = t(if (argb == MONO_ACCENT) "Siyah-beyaz" else "Renk") },
             ) { AccentDot(argb, Modifier.fillMaxSize()) }
         }
+        val customAccent = s.accent.takeIf { it !in AccentChoices }
+        CustomColorSwatch(customAccent, 38.dp) { picking = true }
+    }
+    if (picking) {
+        ColorPickerDialog(
+            initial = if (s.accent == MONO_ACCENT) 0xFFD97757 else s.accent, title = "Vurgu rengi",
+            onPick = { argb -> controller.updateSettings { it.copy(accent = argb) } },
+            onDismiss = { picking = false },
+        )
     }
     Txt(
-        if (s.accent == MONO_ACCENT) "Siyah-beyaz: koyu temada beyaz, açık temada siyah vurgu." else "Renkli vurgu",
+        when {
+            s.accent == MONO_ACCENT -> "Siyah-beyaz: koyu temada beyaz, açık temada siyah vurgu."
+            s.accent !in AccentChoices -> t("Özel renk {0}. Değiştirmek için gökkuşağı düğmesine dokun.", s.accent.toHex())
+            else -> "Serbest renk için gökkuşağı düğmesine dokun."
+        },
         Type.small, c.muted, Modifier.padding(top = 10.dp),
     )
     if (s.accent != MONO_ACCENT) {
@@ -248,6 +275,145 @@ internal fun ThemePage(controller: SaatController) = Inset {
 }
 
 /** Vurgu rengi noktası; siyah-beyaz seçeneği yarısı siyah yarısı beyaz çizilir. */
+// ---------------------------------------------------------------- Widget'lar
+
+@Composable
+internal fun WidgetPage(controller: SaatController) = Inset {
+    val c = LocalSaat.current
+    val s by controller.settings.collectAsState()
+    var picking by remember { mutableStateOf<String?>(null) }
+    val st = widgetStyle(s, c.isDark)
+
+    Txt("Ana ekrandaki tüm Saat widget'larına uygulanır.", Type.small, c.muted, Modifier.padding(top = 8.dp, bottom = 14.dp))
+    WidgetPreview(st)
+
+    Label(t("Saydamlık  •  %{0}", 100 - s.widgetOpacity))
+    Slider(
+        value = s.widgetOpacity.toFloat(),
+        onValueChange = { v -> controller.updateSettings { it.copy(widgetOpacity = v.toInt()) } },
+        valueRange = 0f..100f,
+        colors = SliderDefaults.colors(
+            thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.surfaceHigh,
+        ),
+    )
+    Row(Modifier.fillMaxWidth()) {
+        Txt("Saydam", Type.small, c.muted, Modifier.weight(1f))
+        Txt("Opak", Type.small, c.muted)
+    }
+
+    Label("Renkler")
+    val shape = RoundedCornerShape(Radius.large)
+    Column(Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.outline, shape).padding(4.dp)) {
+        ColorRow("Arka plan", s.widgetBg, "Temaya uygun", st.bg, onOpen = { picking = "bg" }) {
+            controller.updateSettings { it.copy(widgetBg = 0L) }
+        }
+        ColorRow("Yazı", s.widgetText, "Otomatik", st.text, onOpen = { picking = "text" }) {
+            controller.updateSettings { it.copy(widgetText = 0L) }
+        }
+    }
+    Txt(
+        "Analog saatin akrep ve yelkovanı, zemine göre otomatik olarak açık ya da koyu olur.",
+        Type.small, c.muted, Modifier.padding(top = 12.dp),
+    )
+
+    picking?.let { which ->
+        ColorPickerDialog(
+            initial = if (which == "bg") st.bg else st.text,
+            title = if (which == "bg") "Arka plan rengi" else "Yazı rengi",
+            onPick = { argb ->
+                controller.updateSettings { if (which == "bg") it.copy(widgetBg = argb) else it.copy(widgetText = argb) }
+            },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
+@Composable
+private fun ColorRow(title: String, value: Long, autoLabel: String, shown: Long, onOpen: () -> Unit, onReset: () -> Unit) {
+    val c = LocalSaat.current
+    Row(
+        Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(Radius.medium + 2.dp))
+            .clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(Color(shown)).border(1.dp, c.outline, CircleShape))
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Txt(title, Type.body, c.text)
+            Txt(if (value == 0L) autoLabel else value.toHex(), Type.small, c.muted)
+        }
+        if (value != 0L) {
+            Box(
+                Modifier.clip(RoundedCornerShape(Radius.small)).clickable(role = Role.Button, onClick = onReset)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) { Txt("Sıfırla", Type.small, c.muted) }
+        }
+        Icon(Glyph.ChevronRight, c.muted, size = 18.dp)
+    }
+}
+
+/** Duvar kâğıdı üzerinde "Saat ve sonraki alarm" widget'ının canlı önizlemesi. */
+@Composable
+private fun WidgetPreview(st: app.saat.core.WidgetStyle) {
+    val wall = RoundedCornerShape(Radius.card)
+    Box(
+        Modifier.fillMaxWidth().height(190.dp).clip(wall)
+            .background(Brush.linearGradient(listOf(Color(0xFF5B6E8C), Color(0xFFC98A6B), Color(0xFF2E3A4F))))
+            .padding(22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val shape = RoundedCornerShape(24.dp)
+        Box(Modifier.fillMaxWidth().clip(shape)) {
+            Box(Modifier.matchParentSize().background(Color(st.bg).copy(alpha = st.alpha / 255f)))
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Txt("12:45", TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Light), Color(st.text))
+                Txt(t("22 Aralık Salı"), Type.small.copy(fontSize = 15.sp), Color(st.muted))
+                Row(
+                    Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (st.lightInk) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.08f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Glyph.Alarm, Color(st.accent), size = 16.dp)
+                    Txt(t("Çar 06:56 · Uyan"), Type.small, Color(st.text), Modifier.padding(start = 6.dp))
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Dil
+
+@Composable
+internal fun LanguagePage(controller: SaatController) = Inset {
+    val c = LocalSaat.current
+    val s by controller.settings.collectAsState()
+    Spacer(Modifier.height(8.dp))
+    val shape = RoundedCornerShape(Radius.large)
+    Column(Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.outline, shape).padding(4.dp)) {
+        Language.entries.forEach { lang ->
+            val sel = lang == s.language
+            Row(
+                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(Radius.medium + 2.dp))
+                    .clickable(role = Role.RadioButton) { controller.updateSettings { it.copy(language = lang) } }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(lang.label, Type.body, c.text, Modifier.weight(1f))
+                if (lang == Language.TR) Txt(t("Asıl dil"), Type.small, c.muted, Modifier.padding(end = 10.dp))
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).background(if (sel) c.accent else Color.Transparent)
+                        .border(2.dp, if (sel) c.accent else c.muted, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { if (sel) Icon(Glyph.Check, c.onAccent, size = 14.dp) }
+            }
+        }
+    }
+    Txt(
+        "Çeviriler henüz gözden geçirilmedi; hata görürsen düzeltilebilir.",
+        Type.small, c.muted, Modifier.padding(top = 12.dp),
+    )
+}
+
 @Composable
 private fun AccentDot(argb: Long, modifier: Modifier) {
     if (argb != MONO_ACCENT) {
@@ -316,7 +482,7 @@ internal fun NavPage(controller: SaatController) = Inset {
                                 onDrag = { change, amount -> change.consume(); drag(tab, amount.y) },
                             )
                         }
-                        .semantics { contentDescription = "${tab.title} sekmesini taşı" },
+                        .semantics { contentDescription = t("{0} sekmesini taşı", t(tab.title)) },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Glyph.Drag, if (isDragged) c.text else c.muted, size = 22.dp) }
                 Icon(tab.glyph(), c.accent, size = 24.dp)
@@ -360,7 +526,7 @@ internal fun NavPage(controller: SaatController) = Inset {
                 Modifier.weight(1f).height(48.dp).clip(shape)
                     .background(if (sel) c.accent else c.surfaceHigh)
                     .clickable(role = Role.RadioButton) { controller.updateSettings { it.copy(startTab = t) } }
-                    .semantics { contentDescription = t.title },
+                    .semantics { contentDescription = t(t.title) },
                 contentAlignment = Alignment.Center,
             ) { Icon(t.glyph(), if (sel) c.onAccent else c.text, size = 22.dp) }
         }
@@ -403,11 +569,11 @@ private fun SoundPage(controller: SaatController) = Inset {
 private fun SnoozePage(controller: SaatController) = Inset {
     val s by controller.settings.collectAsState()
     Label("Erteleme süresi")
-    Options(listOf(5, 10, 15, 20).map { it to "$it dk" }, s.snoozeMinutes) { m ->
+    Options(listOf(5, 10, 15, 20).map { it to t("{0} dk", it) }, s.snoozeMinutes) { m ->
         controller.updateSettings { it.copy(snoozeMinutes = m) }
     }
     Label("Kapatılmazsa sustur")
-    Options(listOf(5, 10, 20, 30).map { it to "$it dk" }, s.ringMinutes) { m ->
+    Options(listOf(5, 10, 20, 30).map { it to t("{0} dk", it) }, s.ringMinutes) { m ->
         controller.updateSettings { it.copy(ringMinutes = m) }
     }
 }
@@ -423,7 +589,7 @@ private fun RingPage(controller: SaatController) = Inset {
             controller.setRingBackground("none")
         }
         RingGradients.forEachIndexed { i, colors ->
-            BackgroundSwatch(s.ringBackground == "g$i", Brush.verticalGradient(colors), "Geçiş ${i + 1}") {
+            BackgroundSwatch(s.ringBackground == "g$i", Brush.verticalGradient(colors), t("Geçiş {0}", i + 1)) {
                 controller.setRingBackground("g$i")
             }
         }
@@ -452,8 +618,8 @@ internal fun AboutPage() = Inset {
         Box(Modifier.size(72.dp).clip(RoundedCornerShape(Radius.large)).background(c.accent), contentAlignment = Alignment.Center) {
             Icon(Glyph.Alarm, c.onAccent, size = 40.dp)
         }
-        Txt("Saat", Type.title.copy(fontSize = 34.sp), c.text, Modifier.padding(top = 14.dp))
-        Txt("Sürüm $APP_VERSION", Type.small, c.muted, Modifier.padding(top = 2.dp))
+        Txt("Saat", Type.title.copy(fontSize = 34.sp), c.text, Modifier.padding(top = 14.dp), translate = false)
+        Txt(t("Sürüm {0}", APP_VERSION), Type.small, c.muted, Modifier.padding(top = 2.dp))
     }
     Spacer(Modifier.height(8.dp))
     listOf(
@@ -480,7 +646,7 @@ private fun BackgroundSwatch(selected: Boolean, brush: Brush, description: Strin
         Modifier.size(width = 36.dp, height = 56.dp).clip(RoundedCornerShape(10.dp)).background(brush)
             .border(if (selected) 2.dp else 1.dp, if (selected) c.accent else c.outline, RoundedCornerShape(10.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = t(description) },
     )
 }
 
@@ -488,4 +654,4 @@ private fun BackgroundSwatch(selected: Boolean, brush: Brush, description: Strin
 private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
     ChoiceGroup(options, selected, onSelect)
 
-const val APP_VERSION = "0.7.0"
+const val APP_VERSION = "0.8.0"

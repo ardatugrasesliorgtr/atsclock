@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
  */
 enum class Glyph {
     Stopwatch, Alarm, Hourglass, Globe, Plus, Settings, Close, Check, Up, Down, Trash,
-    Drag, ChevronRight, ChevronLeft, Palette, Menu, Bell, Image, Shield, Info, Code, Offline, Refresh, Edit,
+    Drag, ChevronRight, ChevronLeft, Palette, Menu, Bell, Image, Shield, Info, Code, Offline, Refresh, Edit, Widgets, Language,
 }
 
 @Composable
@@ -78,6 +78,20 @@ fun Icon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 2
                 drawCircle(color, 9f * u, p(12f, 12f), style = stroke)
                 drawCircle(color, 1.5f * u, p(8f, 9.5f)); drawCircle(color, 1.5f * u, p(12f, 7.5f))
                 drawCircle(color, 1.5f * u, p(16f, 9.5f)); drawCircle(color, 1.5f * u, p(15f, 15f))
+            }
+            Glyph.Widgets -> {
+                // 2x2 kutu: biri yuvarlak (widget seçicisi simgesi gibi).
+                drawRoundRect(color, p(4f, 4f), androidx.compose.ui.geometry.Size(7f * u, 7f * u), androidx.compose.ui.geometry.CornerRadius(2f * u), style = stroke)
+                drawRoundRect(color, p(13f, 13f), androidx.compose.ui.geometry.Size(7f * u, 7f * u), androidx.compose.ui.geometry.CornerRadius(2f * u), style = stroke)
+                drawRoundRect(color, p(4f, 13f), androidx.compose.ui.geometry.Size(7f * u, 7f * u), androidx.compose.ui.geometry.CornerRadius(2f * u), style = stroke)
+                drawCircle(color, 3.6f * u, p(16.5f, 7.5f), style = stroke)
+            }
+            Glyph.Language -> {
+                // "A" ve konuşma çizgisi: dil seçimi.
+                line(3.5f, 17f, 8f, 5f); line(8f, 5f, 12.5f, 17f); line(5.2f, 12.6f, 10.8f, 12.6f)
+                line(14f, 7f, 21f, 7f); line(17.5f, 5f, 17.5f, 7f)
+                drawPath(path(u) { moveTo(15f, 7f); cubicTo(15.5f, 11f, 18f, 14f, 21f, 15.5f) }, color, style = stroke)
+                drawPath(path(u) { moveTo(20f, 7f); cubicTo(19.5f, 11f, 17f, 14f, 14f, 15.5f) }, color, style = stroke)
             }
             Glyph.Menu -> { line(4f, 7f, 20f, 7f); line(4f, 12f, 20f, 12f); line(4f, 17f, 14f, 17f) }
             Glyph.Bell -> {

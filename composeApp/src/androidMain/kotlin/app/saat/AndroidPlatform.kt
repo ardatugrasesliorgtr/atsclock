@@ -1,5 +1,6 @@
 package app.saat
 
+import app.saat.core.t
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Activity
@@ -10,6 +11,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -117,8 +120,10 @@ class AndroidPlatform(
             add(
                 PermissionItem(
                     "autostart", "Otomatik başlatma",
-                    "${Build.MANUFACTURER} telefonlarda uygulamalar arka planda kapatılabiliyor. " +
-                        "Açılan ekranda Saat için 'Otomatik başlat'ı aç. (Durumu sistem bildirmiyor.)",
+                    t(
+                        "{0} telefonlarda uygulamalar arka planda kapatılabiliyor. Açılan ekranda Saat için 'Otomatik başlat'ı aç. (Durumu sistem bildirmiyor.)",
+                        Build.MANUFACTURER,
+                    ),
                     null,
                 )
             )
@@ -179,9 +184,27 @@ class AndroidPlatform(
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
-        val bmp = resolver.openInputStream(uri)?.use {
+        val raw = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
+        // Telefonlar dik fotoğrafı çoğu zaman yatık kaydedip yönü EXIF etiketine yazar; onu uygula.
+        val orientation = resolver.openInputStream(uri)?.use {
+            ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } ?: ExifInterface.ORIENTATION_NORMAL
+        val matrix = Matrix().apply {
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+                ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
+                ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(270f); postScale(-1f, 1f) }
+            }
+        }
+        val bmp = if (matrix.isIdentity) raw else {
+            Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true).also { if (it !== raw) raw.recycle() }
+        }
         ByteArrayOutputStream().use { out ->
             bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
             bmp.recycle()
@@ -192,6 +215,7 @@ class AndroidPlatform(
     // ---------------- Zil sesi ----------------
 
     override val canPickRingtone: Boolean get() = true
+    override val hasWidgets: Boolean get() = true
 
     override fun pickRingtone(current: String?, onResult: (uri: String?, name: String?) -> Unit) {
         ringtoneCallback = onResult
@@ -201,7 +225,7 @@ class AndroidPlatform(
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing)
-            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Alarm sesi")
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, t("Alarm sesi"))
         runCatching { ringtoneLauncher.launch(intent) }
     }
 

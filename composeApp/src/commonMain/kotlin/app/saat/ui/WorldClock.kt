@@ -1,5 +1,7 @@
 package app.saat.ui
 
+import app.saat.core.t
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateDpAsState
@@ -91,7 +93,7 @@ fun WorldClockScreen(controller: SaatController) {
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Txt(Format.time(local.hour, local.minute), Type.hugeTime, c.text, Modifier.padding(top = 16.dp))
-            Txt("Yerel saat • ${cityName(localZone.id)}", Type.body, c.muted, Modifier.padding(bottom = 8.dp))
+            Txt(t("Yerel saat • {0}", cityName(localZone.id)), Type.body, c.muted, Modifier.padding(bottom = 8.dp))
         }
         if (settings.cities.isEmpty()) {
             item { Txt("Şehir eklemek için + düğmesine dokun.", Type.body, c.muted, Modifier.padding(top = 24.dp)) }
@@ -106,12 +108,12 @@ fun WorldClockScreen(controller: SaatController) {
                 else -> {
                     val h = abs(diffMin) / 60
                     val m = abs(diffMin) % 60
-                    val amount = if (m == 0) "$h sa" else "$h sa $m dk"
-                    if (diffMin > 0) "$amount ileri" else "$amount geri"
+                    val amount = if (m == 0) t("{0} sa", h) else t("{0} sa {1} dk", h, m)
+                    if (diffMin > 0) t("{0} ileri", amount) else t("{0} geri", amount)
                 }
             } + when {
-                dayShift > 0 -> " • Yarın"
-                dayShift < 0 -> " • Dün"
+                dayShift > 0 -> " • " + t("Yarın")
+                dayShift < 0 -> " • " + t("Dün")
                 else -> ""
             }
             val isDragged = dragging == id

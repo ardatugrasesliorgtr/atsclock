@@ -3,6 +3,9 @@ package app.saat
 import app.saat.core.Alarm
 import app.saat.core.AppSettings
 import app.saat.core.MONO_ACCENT
+import app.saat.core.I18n
+import app.saat.core.Language
+import app.saat.core.t
 import app.saat.core.AlarmMath
 import app.saat.core.AlarmScheduler
 import app.saat.core.FileStore
@@ -133,5 +136,23 @@ class AlarmMathTest {
         assertEquals(1, m.schema)
         // Kullanıcının seçtiği başka bir renk korunur.
         assertEquals(0xFF7BB38A, SaatController.migrate(AppSettings(accent = 0xFF7BB38A)).accent)
+    }
+
+    @Test
+    fun translationsFollowLanguage() {
+        try {
+            I18n.language = Language.EN
+            assertEquals("Every day", Format.days((1..7).toSet()))
+            assertEquals("Mon, Wed", Format.days(setOf(3, 1)))
+            assertEquals("in 18 hours 49 minutes", Format.remainingLong((18 * 60 + 49) * 60_000L))
+            assertEquals("in 1 day 2 hours", Format.remainingLong((26 * 60 + 5) * 60_000L))
+            assertEquals("Lap 3", t("Tur {0}", 3))
+            I18n.language = Language.DE
+            assertEquals("Wecker", t("Alarm"))
+            // Çevirisi olmayan metin (ör. kullanıcının etiketi) olduğu gibi kalır.
+            assertEquals("Okul", t("Okul"))
+        } finally {
+            I18n.language = Language.TR
+        }
     }
 }

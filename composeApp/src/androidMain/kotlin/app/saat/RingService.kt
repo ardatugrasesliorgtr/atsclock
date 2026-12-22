@@ -1,5 +1,6 @@
 package app.saat
 
+import app.saat.core.t
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -168,7 +169,7 @@ class RingService : Service() {
 
         return NotificationCompat.Builder(this, SaatApplication.CHANNEL_ALARM)
             .setSmallIcon(R.drawable.ic_stat_alarm)
-            .setContentTitle(label)
+            .setContentTitle(t(label))
             .setContentText("Saat")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -176,8 +177,8 @@ class RingService : Service() {
             .setOngoing(true)
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
-            .apply { if (key != 0) addAction(0, "Ertele", action(ACTION_SNOOZE, 1)) }
-            .addAction(0, if (key != 0) "Alarmı kapat" else "Kapat", action(ACTION_DISMISS, 2))
+            .apply { if (key != 0) addAction(0, t("Ertele"), action(ACTION_SNOOZE, 1)) }
+            .addAction(0, t(if (key != 0) "Alarmı kapat" else "Kapat"), action(ACTION_DISMISS, 2))
             .build()
     }
 

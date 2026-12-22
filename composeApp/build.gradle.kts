@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.androidApplication)
 }
 
-val appVersion = "0.7.0"
+val appVersion = "0.8.0"
 
 kotlin {
     androidTarget {
@@ -33,6 +33,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core)
+            implementation(libs.androidx.exif)
         }
         val desktopMain by getting {
             dependencies {
@@ -51,7 +52,7 @@ android {
         applicationId = "app.saat"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 7
+        versionCode = 8
         versionName = appVersion
     }
     compileOptions {

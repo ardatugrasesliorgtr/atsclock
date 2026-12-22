@@ -60,6 +60,11 @@ data class AppSettings(
     val gradualVolume: Boolean = true,
     /** Arka planda vurgu renginde hafif ışıltı. */
     val glow: Boolean = false,
+    /** Ana ekran widget'ları: arka plan rengi (0 = temaya uygun), saydamlık (yüzde opaklık), yazı rengi (0 = otomatik). */
+    val widgetBg: Long = 0L,
+    val widgetOpacity: Int = 95,
+    val widgetText: Long = 0L,
+    val language: Language = Language.TR,
     /** Ayar dosyası sürümü; [SaatController.migrate] kullanır. */
     val schema: Int = 0,
 )

@@ -1,5 +1,7 @@
 package app.saat.ui
 
+import app.saat.core.t
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -45,9 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun Txt(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, center: Boolean = false) =
+fun Txt(
+    text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, center: Boolean = false,
+    /** false: olduğu gibi göster (ör. uygulamanın adı "Saat"). */
+    translate: Boolean = true,
+) =
     BasicText(
-        text, modifier,
+        if (translate) t(text) else text, modifier,
         style = style.copy(color = color, textAlign = if (center) TextAlign.Center else style.textAlign),
     )
 
@@ -63,7 +69,7 @@ fun SaatSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier
         modifier.size(width = 60.dp, height = 34.dp).clip(CircleShape).background(track)
             .border(2.dp, if (checked) track else c.muted, CircleShape)
             .clickable(role = Role.Switch) { onChange(!checked) }
-            .semantics { contentDescription = if (checked) "Açık" else "Kapalı" },
+            .semantics { contentDescription = t(if (checked) "Etkin" else "Devre dışı") },
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
@@ -87,7 +93,7 @@ fun RoundIconButton(glyph: Glyph, description: String, highlight: Boolean = fals
             .background(if (highlight) c.tertiary else c.surface)
             .then(if (highlight) Modifier else Modifier.border(1.dp, c.outline, shape))
             .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = t(description) },
         contentAlignment = Alignment.Center,
     ) { Icon(glyph, if (highlight) c.onTertiary else c.text, size = 22.dp) }
 }
@@ -143,7 +149,7 @@ fun BottomNav(
                     Modifier.height(52.dp).widthIn(min = 56.dp).clip(RoundedCornerShape(Radius.large))
                         .background(bg)
                         .clickable(role = Role.Tab) { onSelect(i) }
-                        .semantics { contentDescription = item.label }
+                        .semantics { contentDescription = t(item.label) }
                         .animateContentSize(spring(dampingRatio = 0.7f, stiffness = 400f))
                         .padding(horizontal = if (sel && showLabels) 18.dp else 15.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -152,7 +158,7 @@ fun BottomNav(
                     Icon(item.glyph, if (sel) c.onAccent else c.muted, size = 26.dp)
                     if (sel && showLabels) {
                         Txt(
-                            item.label.substringBefore(' '), TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                            t(item.label).substringBefore(' '), TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                             c.onAccent, Modifier.padding(start = 8.dp),
                         )
                     }

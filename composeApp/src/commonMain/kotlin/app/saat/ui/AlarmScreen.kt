@@ -1,5 +1,7 @@
 package app.saat.ui
 
+import app.saat.core.t
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -128,7 +130,7 @@ private fun AlarmHero(nextAt: Long?, now: Long) {
             Txt("Tüm alarmlar kapalı", Type.title.copy(fontSize = 30.sp), c.text, center = true)
         } else {
             Txt(
-                Format.remainingLong(nextAt - now) + " alarm",
+                Format.durationLong(nextAt - now)?.let { t("{0} içinde alarm", it) } ?: t("1 dakikadan kısa sürede alarm"),
                 Type.title.copy(fontSize = 32.sp, lineHeight = 40.sp), c.text,
                 Modifier.padding(horizontal = 8.dp), center = true,
             )
@@ -267,7 +269,7 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
                         Modifier.size(42.dp).clip(CircleShape)
                             .background(if (on) c.accent else c.surface)
                             .clickable(role = Role.Checkbox) { days = if (on) days - day else days + day }
-                            .semantics { contentDescription = "Gün $day" },
+                            .semantics { contentDescription = t("Gün {0}", day) },
                         contentAlignment = Alignment.Center,
                     ) { Txt(letter, TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium), if (on) c.onAccent else c.text) }
                 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_clock_name">Uhr und nächster Wecker</string>
+    <string name="widget_clock_desc">Große Uhr, Datum und nächster Wecker</string>
+    <string name="widget_next_name">Nächster Wecker</string>
+    <string name="widget_next_desc">Uhrzeit und Tag des nächsten Weckers</string>
+    <string name="widget_analog_name">Analoguhr</string>
+    <string name="widget_analog_desc">Runde Uhr mit Strich-Zifferblatt</string>
+    <string name="widget_digital_name">Digitaluhr</string>
+    <string name="widget_digital_desc">Große Serifen-Uhrzeit und Datum</string>
+</resources>

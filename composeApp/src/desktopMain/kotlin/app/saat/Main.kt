@@ -1,5 +1,6 @@
 package app.saat
 
+import app.saat.core.t
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,7 +82,7 @@ class DesktopScheduler(scope: CoroutineScope) : AlarmScheduler {
 class DesktopPlatform : PlatformActions {
     override val refreshTick: StateFlow<Int> = MutableStateFlow(0)
     override fun pickImage(onResult: (ByteArray?) -> Unit) {
-        val dialog = FileDialog(null as Frame?, "Arka plan resmi seç", FileDialog.LOAD).apply {
+        val dialog = FileDialog(null as Frame?, t("Arka plan resmi seç"), FileDialog.LOAD).apply {
             setFilenameFilter { _, name -> name.lowercase().substringAfterLast('.') in setOf("png", "jpg", "jpeg", "webp") }
             isVisible = true
         }
@@ -112,7 +113,7 @@ fun main() {
         ringing?.let { info ->
             Window(
                 onCloseRequest = controller::dismiss,
-                title = "Saat — ${info.label}",
+                title = "Saat — " + t(info.label),
                 alwaysOnTop = true,
                 state = remember(info) { androidx.compose.ui.window.WindowState(width = 400.dp, height = 560.dp) },
             ) {

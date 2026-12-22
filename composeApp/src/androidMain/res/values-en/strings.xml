@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_clock_name">Clock and next alarm</string>
+    <string name="widget_clock_desc">Large clock, date and the next alarm</string>
+    <string name="widget_next_name">Next alarm</string>
+    <string name="widget_next_desc">Time and day of the next alarm</string>
+    <string name="widget_analog_name">Analog clock</string>
+    <string name="widget_analog_desc">Round clock with a ticked dial</string>
+    <string name="widget_digital_name">Digital clock</string>
+    <string name="widget_digital_desc">Large serif time and date</string>
+</resources>
