@@ -5,4 +5,5 @@
         <item name="android:windowBackground">@color/bg</item>
     </style>
     <color name="bg">#0A0A0C</color>
+    <color name="icon_bg">#1F1E1D</color>
 </resources>

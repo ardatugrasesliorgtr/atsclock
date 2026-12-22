@@ -38,6 +38,13 @@ Yerelde (JDK 17+ ve Android SDK ile):
 - Linux'ta alarm yalnızca uygulama açıkken çalar.
 - Fransızca, İspanyolca ve Almanca çeviriler henüz ana dili bu diller olan biri tarafından gözden geçirilmedi.
 
+## Logo
+
+`logo/saat-logo.svg`: 9 dilimli kurabiye biçimli kadran, ibreler 9.05'te. Android simgesi aynı çizimden
+üretilir (`res/drawable/ic_launcher_*.xml`); Android 13+ temalı simge desteklenir.
+
+Paket adı: `org.ats.clock`
+
 ## Geliştirici
 
 ❤️ ile Arda Tuğra SESLİ tarafından yapıldı.

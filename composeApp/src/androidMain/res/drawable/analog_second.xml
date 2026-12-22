@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saniye ibresi (Android 12+). Rengi koddan boyanır. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp" android:height="180dp" android:viewportWidth="200" android:viewportHeight="200">
+    <path android:strokeColor="#E5534B" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M100,122 L100,20" />
+    <path android:fillColor="#E5534B" android:pathData="M100,96 A4,4 0 1,1 99.99,96 Z" />
+</vector>

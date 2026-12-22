@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.androidApplication)
 }
 
-val appVersion = "0.9.0"
+val appVersion = "0.10.0"
 
 kotlin {
     androidTarget {
@@ -45,14 +45,14 @@ kotlin {
 }
 
 android {
-    namespace = "app.saat"
+    namespace = "org.ats.clock"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "app.saat"
+        applicationId = "org.ats.clock"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 9
+        versionCode = 10
         versionName = appVersion
     }
     compileOptions {
@@ -84,7 +84,7 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "app.saat.MainKt"
+        mainClass = "org.ats.clock.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             packageName = "saat"

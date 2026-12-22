@@ -15,11 +15,21 @@
         android:scaleType="centerInside"
         android:src="@drawable/widget_circle" />
 
-    <AnalogClock
+    <!-- Kadran kodda çizilir (çizgi/sayı seçeneği), akrep ile aynı boyutta ortalanır. -->
+    <ImageView
+        android:id="@+id/dial"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
-        android:dial="@drawable/analog_dial_light"
+        android:contentDescription="@null"
+        android:scaleType="centerInside" />
+
+    <AnalogClock
+        android:id="@+id/clock"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:dial="@drawable/analog_blank"
         android:hand_hour="@drawable/analog_hour_light"
         android:hand_minute="@drawable/analog_minute_light" />
 </FrameLayout>
