@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.dp
  * İkonlar kodla çiziliyor: ek kütüphane yok, APK küçük, her renkte ve boyutta keskin.
  * 24x24 birimlik bir ızgarada tanımlı.
  */
-enum class Glyph { Stopwatch, Alarm, Hourglass, Globe, Plus, Settings, Close, Check, Up, Down, Trash }
+enum class Glyph {
+    Stopwatch, Alarm, Hourglass, Globe, Plus, Settings, Close, Check, Up, Down, Trash,
+    Drag, ChevronRight, ChevronLeft, Palette, Menu, Bell, Image, Shield, Info, Code, Offline, Refresh, Edit,
+}
 
 @Composable
 fun Icon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 26.dp) {
@@ -66,6 +69,54 @@ fun Icon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 2
                 line(9.5f, 6.5f, 9.5f, 3.5f); line(9.5f, 3.5f, 14.5f, 3.5f); line(14.5f, 3.5f, 14.5f, 6.5f)
                 drawPath(path(u) { moveTo(6f, 6.5f); lineTo(7f, 20.5f); lineTo(17f, 20.5f); lineTo(18f, 6.5f) }, color, style = stroke)
             }
+            Glyph.Drag -> {
+                listOf(8f, 16f).forEach { x -> listOf(6f, 12f, 18f).forEach { y -> drawCircle(color, 1.4f * u, p(x, y)) } }
+            }
+            Glyph.ChevronRight -> drawPath(path(u) { moveTo(9f, 5f); lineTo(16f, 12f); lineTo(9f, 19f) }, color, style = stroke)
+            Glyph.ChevronLeft -> drawPath(path(u) { moveTo(15f, 5f); lineTo(8f, 12f); lineTo(15f, 19f) }, color, style = stroke)
+            Glyph.Palette -> {
+                drawCircle(color, 9f * u, p(12f, 12f), style = stroke)
+                drawCircle(color, 1.5f * u, p(8f, 9.5f)); drawCircle(color, 1.5f * u, p(12f, 7.5f))
+                drawCircle(color, 1.5f * u, p(16f, 9.5f)); drawCircle(color, 1.5f * u, p(15f, 15f))
+            }
+            Glyph.Menu -> { line(4f, 7f, 20f, 7f); line(4f, 12f, 20f, 12f); line(4f, 17f, 14f, 17f) }
+            Glyph.Bell -> {
+                drawPath(path(u) {
+                    moveTo(6f, 17f); lineTo(6f, 11f); cubicTo(6f, 4f, 18f, 4f, 18f, 11f); lineTo(18f, 17f)
+                }, color, style = stroke)
+                line(4f, 17f, 20f, 17f)
+                line(10.5f, 20.5f, 13.5f, 20.5f)
+            }
+            Glyph.Image -> {
+                drawRoundRect(color, p(3.5f, 4.5f), androidx.compose.ui.geometry.Size(17f * u, 15f * u),
+                    androidx.compose.ui.geometry.CornerRadius(3f * u), style = stroke)
+                drawCircle(color, 1.6f * u, p(9f, 9.5f))
+                drawPath(path(u) { moveTo(4f, 17f); lineTo(10f, 12.5f); lineTo(14f, 15.5f); lineTo(16.5f, 13.5f); lineTo(20f, 16.5f) }, color, style = stroke)
+            }
+            Glyph.Shield -> drawPath(path(u) {
+                moveTo(12f, 3f); lineTo(19.5f, 6f); lineTo(19.5f, 11.5f); cubicTo(19.5f, 16f, 16f, 19.5f, 12f, 21f)
+                cubicTo(8f, 19.5f, 4.5f, 16f, 4.5f, 11.5f); lineTo(4.5f, 6f); close()
+            }, color, style = stroke)
+            Glyph.Info -> { drawCircle(color, 9f * u, p(12f, 12f), style = stroke); line(12f, 11f, 12f, 16.5f); drawCircle(color, 1.2f * u, p(12f, 7.8f)) }
+            Glyph.Code -> {
+                drawPath(path(u) { moveTo(8.5f, 7f); lineTo(3.5f, 12f); lineTo(8.5f, 17f) }, color, style = stroke)
+                drawPath(path(u) { moveTo(15.5f, 7f); lineTo(20.5f, 12f); lineTo(15.5f, 17f) }, color, style = stroke)
+            }
+            Glyph.Offline -> {
+                // Bulut + üstünden çizgi: internet yok.
+                drawPath(path(u) {
+                    moveTo(7f, 18f); cubicTo(3f, 18f, 3f, 12f, 7f, 12f); cubicTo(7.5f, 7f, 15f, 6f, 16.5f, 10.5f)
+                    cubicTo(21f, 10.5f, 21f, 18f, 16.5f, 18f); close()
+                }, color, style = stroke)
+                line(4f, 4f, 20f, 21f)
+            }
+            Glyph.Refresh -> {
+                drawArc(color, 40f, 290f, false, p(4f, 4f), androidx.compose.ui.geometry.Size(16f * u, 16f * u), style = stroke)
+                drawPath(path(u) { moveTo(20f, 4.5f); lineTo(20f, 9f); lineTo(15.5f, 9f) }, color, style = stroke)
+            }
+            Glyph.Edit -> {
+                drawPath(path(u) { moveTo(4f, 20f); lineTo(5f, 15.5f); lineTo(15.5f, 5f); lineTo(19f, 8.5f); lineTo(8.5f, 19f); close() }, color, style = stroke)
+            }
             Glyph.Plus -> { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) }
             Glyph.Close -> { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) }
             Glyph.Check -> drawPath(path(u) { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) }, color, style = stroke)
@@ -90,4 +141,7 @@ private class ScaledPath(val u: Float) {
     val path = Path()
     fun moveTo(x: Float, y: Float) = path.moveTo(x * u, y * u)
     fun lineTo(x: Float, y: Float) = path.lineTo(x * u, y * u)
+    fun cubicTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) =
+        path.cubicTo(x1 * u, y1 * u, x2 * u, y2 * u, x3 * u, y3 * u)
+    fun close() = path.close()
 }

@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.androidApplication)
 }
 
-val appVersion = "0.2.0"
+val appVersion = "0.3.0"
 
 kotlin {
     androidTarget {
@@ -51,7 +51,7 @@ android {
         applicationId = "app.saat"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
+        versionCode = 3
         versionName = appVersion
     }
     compileOptions {

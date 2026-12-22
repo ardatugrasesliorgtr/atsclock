@@ -89,6 +89,20 @@ class AlarmMathTest {
         assertEquals(1, c.settings.value.tabs.size)
     }
 
+    @Test fun perAlarmSoundOverridesDefault() {
+        val c = SaatController(MemFiles(), FakeScheduler())
+        c.updateSettings { it.copy(ringtoneUri = "content://default", vibrate = true) }
+        c.save(Alarm(hour = 9, minute = 0, ringtoneUri = "content://ozel", vibrate = false))
+        c.save(Alarm(hour = 10, minute = 0))
+        c.onFired(1, "")
+        assertEquals("content://ozel", c.ringing.value?.ringtoneUri)
+        assertEquals(false, c.ringing.value?.vibrate)
+        c.onFired(2, "")
+        assertEquals("content://default", c.ringing.value?.ringtoneUri)
+        c.onFired(SaatController.TIMER_KEY, "")
+        assertEquals("Süre doldu", c.ringing.value?.label)
+    }
+
     private class FixedClock(val t: Instant) : Clock { override fun now() = t }
     private class MemFiles : FileStore {
         val m = mutableMapOf<String, String>()

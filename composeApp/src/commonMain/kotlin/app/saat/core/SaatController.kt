@@ -86,7 +86,14 @@ class SaatController(
 
     /** Platform bir alarmı tetiklediğinde çağırır. */
     fun onFired(key: Int, label: String) {
-        _ringing.value = RingInfo(key, label.ifBlank { if (key == TIMER_KEY) "Süre doldu" else "Alarm" })
+        val alarm = _alarms.value.firstOrNull { it.id == key }.takeIf { key != TIMER_KEY }
+        val st = _settings.value
+        _ringing.value = RingInfo(
+            key = key,
+            label = label.ifBlank { if (key == TIMER_KEY) "Süre doldu" else "Alarm" },
+            ringtoneUri = alarm?.ringtoneUri ?: st.ringtoneUri,
+            vibrate = alarm?.vibrate ?: st.vibrate,
+        )
         if (key == TIMER_KEY) {
             timer.update { TimerState(durationMs = it.durationMs) }
             return

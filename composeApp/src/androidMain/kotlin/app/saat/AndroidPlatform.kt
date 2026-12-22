@@ -60,6 +60,7 @@ class AndroidPlatform(
             cb(bytes)
         }
 
+    private var ringtoneCallback: ((String?, String?) -> Unit)? = null
     private val ringtoneLauncher =
         activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
@@ -68,7 +69,8 @@ class AndroidPlatform(
             }
             val isDefault = uri == null || uri == Settings.System.DEFAULT_ALARM_ALERT_URI
             val name = if (isDefault) null else runCatching { RingtoneManager.getRingtone(ctx, uri)?.getTitle(ctx) }.getOrNull()
-            controller.updateSettings { it.copy(ringtoneUri = if (isDefault) null else uri.toString(), ringtoneName = name) }
+            ringtoneCallback?.invoke(if (isDefault) null else uri.toString(), name)
+            ringtoneCallback = null
         }
 
     // ---------------- İzinler ----------------
@@ -191,13 +193,14 @@ class AndroidPlatform(
 
     override val canPickRingtone: Boolean get() = true
 
-    override fun pickRingtone() {
-        val current = controller.settings.value.ringtoneUri?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI
+    override fun pickRingtone(current: String?, onResult: (uri: String?, name: String?) -> Unit) {
+        ringtoneCallback = onResult
+        val existing = current?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, current)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Alarm sesi")
         runCatching { ringtoneLauncher.launch(intent) }
     }

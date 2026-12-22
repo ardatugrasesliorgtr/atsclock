@@ -55,9 +55,8 @@ class RingService : Service() {
                 ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(info.label, info.key), type)
                 wakeScreen()
                 showRingScreen()
-                val settings = controller.settings.value
-                startSound(settings.ringtoneUri, settings.gradualVolume)
-                if (settings.vibrate) startVibration()
+                startSound(info.ringtoneUri, controller.settings.value.gradualVolume)
+                if (info.vibrate) startVibration()
                 handler.removeCallbacks(timeout)
                 handler.postDelayed(timeout, controller.settings.value.ringMinutes * 60_000L)
             }
@@ -178,7 +177,7 @@ class RingService : Service() {
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
             .apply { if (key != 0) addAction(0, "Ertele", action(ACTION_SNOOZE, 1)) }
-            .addAction(0, "Kapat", action(ACTION_DISMISS, 2))
+            .addAction(0, if (key != 0) "Alarmı kapat" else "Kapat", action(ACTION_DISMISS, 2))
             .build()
     }
 

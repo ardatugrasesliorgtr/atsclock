@@ -18,8 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -82,7 +87,7 @@ fun AlarmScreen(controller: SaatController, onEdit: (Alarm) -> Unit) {
         item {
             Txt(
                 (if (next != null) "Sonraki alarm ${Format.remaining(next - now)}" else "Tüm alarmlar kapalı") +
-                    "\nSilmek için kaydır ya da basılı tut",
+                    "\nSeçenekler için basılı tut, silmek için kaydır",
                 Type.small, c.muted, Modifier.padding(bottom = 8.dp),
             )
         }
@@ -91,7 +96,7 @@ fun AlarmScreen(controller: SaatController, onEdit: (Alarm) -> Unit) {
                 AlarmRow(
                     alarm,
                     onClick = { onEdit(alarm) },
-                    onLongClick = { controller.delete(alarm.id) },
+                    onDelete = { controller.delete(alarm.id) },
                     onToggle = { controller.setEnabled(alarm.id, it) },
                 )
             }
@@ -101,20 +106,40 @@ fun AlarmScreen(controller: SaatController, onEdit: (Alarm) -> Unit) {
 }
 
 @Composable
-private fun AlarmRow(alarm: Alarm, onClick: () -> Unit, onLongClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmRow(alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = LocalSaat.current
+    var menu by remember { mutableStateOf(false) }
     val subtitle = listOf(alarm.label, Format.days(alarm.days)).filter { it.isNotBlank() }.joinToString(" • ")
-    Row(
-        Modifier.fillMaxWidth().background(c.background)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Sil")
-            .padding(vertical = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Txt(Format.time(alarm.hour, alarm.minute), Type.bigTime, if (alarm.enabled) c.text else c.disabled)
-            Txt(subtitle, Type.body, c.muted)
+    Box {
+        Row(
+            Modifier.fillMaxWidth().background(c.background)
+                .combinedClickable(onClick = onClick, onLongClick = { menu = true }, onLongClickLabel = "Seçenekler")
+                .padding(vertical = 22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Txt(Format.time(alarm.hour, alarm.minute), Type.bigTime, if (alarm.enabled) c.text else c.disabled)
+                Txt(subtitle, Type.body, c.muted)
+            }
+            SaatSwitch(alarm.enabled, onToggle)
         }
-        SaatSwitch(alarm.enabled, onToggle)
+        DropdownMenu(
+            expanded = menu,
+            onDismissRequest = { menu = false },
+            containerColor = c.surfaceHigh,
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            DropdownMenuItem(
+                text = { Txt("Düzenle", Type.body, c.text) },
+                leadingIcon = { Icon(Glyph.Edit, c.text, size = 20.dp) },
+                onClick = { menu = false; onClick() },
+            )
+            DropdownMenuItem(
+                text = { Txt("Sil", Type.body, c.accent) },
+                leadingIcon = { Icon(Glyph.Trash, c.accent, size = 20.dp) },
+                onClick = { menu = false; onDelete() },
+            )
+        }
     }
 }
 
@@ -150,11 +175,16 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
     val time = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
     var days by rememberSaveable { mutableStateOf(initial.days.toList()) }
     var label by rememberSaveable { mutableStateOf(initial.label) }
+    var ringtoneUri by rememberSaveable { mutableStateOf(initial.ringtoneUri) }
+    var ringtoneName by rememberSaveable { mutableStateOf(initial.ringtoneName) }
+    var vibrate by rememberSaveable { mutableStateOf(initial.vibrate) }
+    val platform = LocalPlatform.current
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(c.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +195,12 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
                     Modifier.weight(1f).padding(horizontal = 16.dp),
                 )
                 RoundIconButton(Glyph.Check, "Kaydet") {
-                    onSave(initial.copy(hour = time.hour, minute = time.minute, days = days.toSet(), label = label.trim(), enabled = true))
+                    onSave(
+                        initial.copy(
+                            hour = time.hour, minute = time.minute, days = days.toSet(), label = label.trim(), enabled = true,
+                            ringtoneUri = ringtoneUri, ringtoneName = ringtoneName, vibrate = vibrate,
+                        )
+                    )
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -209,7 +244,26 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
                     focusedBorderColor = c.accent, unfocusedBorderColor = c.outline, cursorColor = c.accent,
                 ),
             )
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(12.dp))
+            if (platform.canPickRingtone) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            platform.pickRingtone(ringtoneUri) { uri, name -> ringtoneUri = uri; ringtoneName = name }
+                        }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Glyph.Bell, c.muted, size = 22.dp)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Txt("Alarm sesi", Type.body, c.text)
+                        Txt(ringtoneName ?: "Varsayılan", Type.small, c.muted)
+                    }
+                    Icon(Glyph.ChevronRight, c.muted, size = 18.dp)
+                }
+            }
+            SwitchRow("Titreşim", vibrate, { vibrate = it })
+            Spacer(Modifier.height(24.dp))
             if (initial.id != 0) {
                 PillButton("Alarmı sil", filled = false, onClick = onDelete, modifier = Modifier.width(200.dp))
             }

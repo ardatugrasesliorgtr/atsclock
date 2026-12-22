@@ -14,6 +14,10 @@ data class Alarm(
     val label: String = "",
     val days: Set<Int> = emptySet(),
     val enabled: Boolean = true,
+    /** null: ayarlardaki varsayılan ses. */
+    val ringtoneUri: String? = null,
+    val ringtoneName: String? = null,
+    val vibrate: Boolean = true,
 )
 
 @Serializable
@@ -54,7 +58,13 @@ data class AppSettings(
 )
 
 /** Şu an çalan alarm (ya da zamanlayıcı). */
-data class RingInfo(val key: Int, val label: String)
+data class RingInfo(
+    val key: Int,
+    val label: String,
+    /** null: sistemin varsayılan alarm sesi. */
+    val ringtoneUri: String? = null,
+    val vibrate: Boolean = true,
+)
 
 data class TimerState(
     val durationMs: Long = 5 * 60_000L,

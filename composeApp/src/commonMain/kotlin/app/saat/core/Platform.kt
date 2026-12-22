@@ -38,5 +38,6 @@ interface PlatformActions {
     fun pickImage(onResult: (ByteArray?) -> Unit)
 
     val canPickRingtone: Boolean get() = false
-    fun pickRingtone() {}
+    /** Zil sesi seçtirir. Sonuç: (uri, ad); uri null ise "varsayılan" seçilmiştir. Vazgeçilirse çağrılmaz. */
+    fun pickRingtone(current: String?, onResult: (uri: String?, name: String?) -> Unit) {}
 }
