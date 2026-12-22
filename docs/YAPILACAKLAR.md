@@ -20,11 +20,13 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
    - Alarm başına isteğe bağlı, varsayılan kapalı.
    - Basit toplama ve çıkarma.
    - "Ertele" her zaman sorusuz çalışır.
-9. **"… için yeniden aç":** Bir alarm kapatılınca kartın altında "Perşembe için yeniden aç" gibi bir düğme çıkar.
-   - Önerilen gün, alarmın tekrar günlerine göre bir sonraki çalacağı gündür. Örnek: alarm Salı ve Perşembe çalıyor, bugün Salı ve alarm kapatıldı → "Perşembe için yeniden aç".
-   - Tek seferlik alarmda önerilen gün "yarın" olur.
-   - Düğmeye dokununca gün seçilebilir (Pzt…Paz kutucukları).
-   - Seçilen gün gelince alarm kendiliğinden yeniden açılır ve o gün çalar. Kartta "Perşembe 06.00'da yeniden açılacak" notu görünür.
+9. **"… için yeniden aç":** Bir alarm kapatılınca kartın altında bir düğme çıkar.
+   - **Gün:**
+     - Her gün çalan alarmda düğme "Yarın için yeniden aç" der.
+     - Belirli günlerde çalan alarmda bir sonraki tekrar günü önerilir (Salı + Perşembe alarmı Salı kapatıldı → "Perşembe için yeniden aç").
+     - Tek seferlik alarmda düğme "Yarın için yeniden aç" der.
+   - **Dokununca:** Alarm o gün kendiliğinden açılacak şekilde ayarlanır. Kartta "Yarın 06.00'da yeniden açılacak" notu görünür.
+   - **Düğme geçicidir:** Uygulama kapatılınca gizlenir. Ancak alarm yeniden kapatılırsa tekrar çıkar.
 
 ## 0.12.0 — Hakkında ve bağış
 10. **Hakkında:** en alta, imzanın üstüne ayet:
@@ -32,7 +34,7 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
 
     Diğer dillerde bilinen meallerden alınır (EN Sahih International, FR Hamidullah, ES Cortés, DE Bubenheim/Elyas). Arda yayından önce kontrol eder.
 11. **Bağış:**
-    - Ayarlar → Yardım grubuna "Geliştiriciyi destekle" düğmesi eklenir; dokununca tarayıcıda https://buymeacoffee.com/ardatugrasesli açılır. Hakkında'daki İletişim kartına da eklenir.
+    - Ayarlar → Yardım grubuna "Geliştiriciyi destekle" düğmesi eklenir; dokununca tarayıcıda https://buymeacoffee.com/ardatugrasesli açılır.
     - Tüm sürümlerde görünür.
     - Play reddederse diye tek bir sabitle gizlenebilecek şekilde yazılır.
 
