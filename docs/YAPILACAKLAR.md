@@ -20,14 +20,19 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
    - Alarm başına isteğe bağlı, varsayılan kapalı.
    - Basit toplama ve çıkarma.
    - "Ertele" her zaman sorusuz çalışır.
-9. **Sonrakini atla:** tekrarlayan alarmın yalnızca bir sonraki çalışını iptal eder. *(Karar bekliyor.)*
+9. **Yalnızca bugün için kapat:** Tekrarlayan bir alarm kapatılınca, bir sonraki gününde kendiliğinden yeniden açılır.
+   - Kart, "Yarın 06.56'da yeniden açılacak" gibi bir not gösterir.
+   - Tek seferlik alarmlar eskisi gibi tamamen kapanır.
 
 ## 0.12.0 — Hakkında ve bağış
 10. **Hakkında:** en alta, imzanın üstüne ayet:
     > "Biz sizi Allah rızası için doyuruyoruz; sizden ne bir karşılık ne de bir teşekkür bekliyoruz." — Kur'an 76:9
 
-    Diğer dillerde bilinen meallerden alınır (EN Sahih International, FR Hamidullah, ES Cortés, DE Bubenheim/Elyas). *(Karar bekliyor.)*
-11. **Bağış:** Ayarlar → Yardım grubuna "Bağış yap" satırı eklenir; https://buymeacoffee.com/ardatugrasesli adresini açar. Hakkında'daki İletişim kartına da eklenir.
+    Diğer dillerde bilinen meallerden alınır (EN Sahih International, FR Hamidullah, ES Cortés, DE Bubenheim/Elyas). Arda yayından önce kontrol eder.
+11. **Bağış:**
+    - Ayarlar → Yardım grubuna "Geliştiriciyi destekle" satırı eklenir; https://buymeacoffee.com/ardatugrasesli adresini tarayıcıda açar. Hakkında'daki İletişim kartına da eklenir.
+    - Tüm sürümlerde görünür.
+    - Play reddederse diye tek bir sabitle gizlenebilecek şekilde yazılır.
 
 ## Sonra (sırası gelince)
 - F-Droid hazırlığı: `fastlane/metadata` (açıklamalar, ekran görüntüleri), sürüm etiketleri, bağış alanı.
