@@ -93,11 +93,11 @@ private fun MainScaffold(controller: SaatController) {
                 Txt(tab.title, Type.title.copy(fontSize = 34.sp), c.text, Modifier.weight(1f).alpha(titleAlpha))
                 when (tab) {
                     Tab.ALARM -> {
-                        RoundIconButton(Glyph.Plus, "Alarm ekle") { editing = Alarm(hour = 7, minute = 0) }
+                        RoundIconButton(Glyph.Plus, "Alarm ekle", highlight = true) { editing = Alarm(hour = 7, minute = 0) }
                         Spacer(Modifier.width(10.dp))
                     }
                     Tab.WORLD -> {
-                        RoundIconButton(Glyph.Plus, "Şehir ekle") { addingCity = true }
+                        RoundIconButton(Glyph.Plus, "Şehir ekle", highlight = true) { addingCity = true }
                         Spacer(Modifier.width(10.dp))
                     }
                     else -> {}

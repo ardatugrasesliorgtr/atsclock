@@ -142,7 +142,7 @@ private fun AlarmHero(nextAt: Long?, now: Long) {
 private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = LocalSaat.current
     var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = cardShape()
     Box {
         Row(
             Modifier.fillMaxWidth().clip(shape).background(c.surface)
@@ -194,6 +194,8 @@ fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
         state = state,
         backgroundContent = {
             val toStart = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            // Kaydırma yokken arka planı çizme: kart kenarında hale bırakmasın.
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             Row(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(c.surfaceHigh).padding(horizontal = 24.dp),
                 horizontalArrangement = if (toStart) Arrangement.End else Arrangement.Start,
@@ -226,7 +228,7 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(Glyph.Close, "Vazgeç", onDismiss)
+                RoundIconButton(Glyph.Close, "Vazgeç", onClick = onDismiss)
                 Txt(
                     if (initial.id == 0) "Yeni alarm" else "Alarmı düzenle",
                     Type.title.copy(fontSize = 26.sp), c.text,

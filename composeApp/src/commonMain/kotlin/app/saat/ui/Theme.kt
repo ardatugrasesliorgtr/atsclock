@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.saat.core.AppSettings
 import app.saat.core.ThemeMode
+import app.saat.core.DesignStyle
 
 /** Uygulamanın kendi renk seti. Tüm ekranlar buradan okur; tema eklemek = yeni bir SaatColors. */
 data class SaatColors(
@@ -37,6 +38,13 @@ data class SaatColors(
     val accent: Color,
     val onAccent: Color,
     val isDark: Boolean,
+    /** Tonal vurgu kabı (açık mor "Select" düğmeleri gibi). Klasikte surfaceHigh. */
+    val container: Color = surfaceHigh,
+    val onContainer: Color = text,
+    /** İkincil vurgu (pembe "düzenle" düğmesi gibi). */
+    val tertiary: Color = surfaceHigh,
+    val onTertiary: Color = text,
+    val expressive: Boolean = false,
 )
 
 val AccentChoices = listOf(
@@ -50,6 +58,14 @@ val AccentChoices = listOf(
 )
 
 fun saatColors(settings: AppSettings, systemDark: Boolean): SaatColors {
+    val dark = when (settings.theme) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM -> systemDark
+        else -> true
+    }
+    if (settings.style == DesignStyle.EXPRESSIVE) {
+        return expressive(Color(settings.accent), dark, amoled = settings.theme == ThemeMode.AMOLED)
+    }
     val accent = Color(settings.accent)
     val onAccent = if (accent.luminance() > 0.55f) Color(0xFF14110E) else Color(0xFFFFFFFF)
     return when (settings.theme) {
@@ -58,6 +74,87 @@ fun saatColors(settings: AppSettings, systemDark: Boolean): SaatColors {
         ThemeMode.DARK -> dark(accent, onAccent, Color(0xFF0A0A0C))
         ThemeMode.SYSTEM -> if (systemDark) dark(accent, onAccent, Color(0xFF0A0A0C)) else light(accent, onAccent)
     }
+}
+
+/**
+ * Material 3 Expressive esinli tonal palet: tek vurgu renginden açık/koyu tonlar türetilir.
+ * Açık temada metin bile vurgu renginin çok koyu bir tonudur; her şey aynı renk ailesinden gelir.
+ */
+private fun expressive(seed: Color, dark: Boolean, amoled: Boolean): SaatColors {
+    val (h, sat, _) = seed.hsl()
+    val s = sat.coerceIn(0.35f, 0.75f)
+    // İkincil vurgu: soğuk renklerde tonu 50° ileri (mor → pembe), sıcaklarda 35° geri (mercan → gül).
+    val pinkHue = if (h < 90f || h > 320f) (h + 325f) % 360f else (h + 50f) % 360f
+    fun tone(l: Float, ss: Float = s) = hsl(h, ss, l)
+    return if (!dark) {
+        val accent = tone(0.40f)
+        SaatColors(
+            background = tone(0.985f, s * 0.6f),
+            surface = tone(0.93f, s * 0.55f),
+            surfaceHigh = tone(0.88f, s * 0.6f),
+            outline = tone(0.85f, s * 0.4f),
+            text = tone(0.16f, s * 0.5f),
+            muted = tone(0.40f, s * 0.25f),
+            disabled = tone(0.65f, s * 0.15f),
+            accent = accent,
+            onAccent = Color.White,
+            isDark = false,
+            container = tone(0.82f, s),
+            onContainer = tone(0.22f, s),
+            tertiary = hsl(pinkHue, 0.85f, 0.84f),
+            onTertiary = hsl(pinkHue, 0.6f, 0.25f),
+            expressive = true,
+        )
+    } else {
+        val accent = tone(0.78f)
+        SaatColors(
+            background = if (amoled) Color.Black else tone(0.07f, s * 0.35f),
+            surface = tone(0.12f, s * 0.35f),
+            surfaceHigh = tone(0.18f, s * 0.35f),
+            outline = tone(0.20f, s * 0.3f),
+            text = tone(0.92f, s * 0.4f),
+            muted = tone(0.70f, s * 0.2f),
+            disabled = tone(0.45f, s * 0.12f),
+            accent = accent,
+            onAccent = tone(0.15f),
+            isDark = true,
+            container = tone(0.22f, s * 0.55f),
+            onContainer = tone(0.90f, s),
+            tertiary = hsl(pinkHue, 0.75f, 0.80f),
+            onTertiary = hsl(pinkHue, 0.6f, 0.18f),
+            expressive = true,
+        )
+    }
+}
+
+private fun Color.hsl(): Triple<Float, Float, Float> {
+    val mx = maxOf(red, green, blue)
+    val mn = minOf(red, green, blue)
+    val l = (mx + mn) / 2f
+    if (mx == mn) return Triple(0f, 0f, l)
+    val d = mx - mn
+    val s = if (l > 0.5f) d / (2f - mx - mn) else d / (mx + mn)
+    val h = when (mx) {
+        red -> ((green - blue) / d + (if (green < blue) 6f else 0f))
+        green -> ((blue - red) / d + 2f)
+        else -> ((red - green) / d + 4f)
+    } * 60f
+    return Triple(h, s, l)
+}
+
+private fun hsl(h: Float, s: Float, l: Float): Color {
+    val c = (1f - kotlin.math.abs(2f * l - 1f)) * s
+    val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
+    val m = l - c / 2f
+    val (r, g, b) = when {
+        h < 60f -> Triple(c, x, 0f)
+        h < 120f -> Triple(x, c, 0f)
+        h < 180f -> Triple(0f, c, x)
+        h < 240f -> Triple(0f, x, c)
+        h < 300f -> Triple(x, 0f, c)
+        else -> Triple(c, 0f, x)
+    }
+    return Color((r + m).coerceIn(0f, 1f), (g + m).coerceIn(0f, 1f), (b + m).coerceIn(0f, 1f))
 }
 
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
@@ -155,7 +252,7 @@ fun SaatBackground(modifier: Modifier = Modifier, content: @Composable () -> Uni
     val strength = if (c.isDark) 0.20f else 0.12f
     Box(
         modifier.fillMaxSize().background(c.background).drawBehind {
-            if (!glow) return@drawBehind
+            if (!glow || c.expressive) return@drawBehind
             drawRect(
                 Brush.radialGradient(
                     listOf(c.accent.copy(alpha = strength), Color.Transparent),

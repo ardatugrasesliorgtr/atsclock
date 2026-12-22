@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -90,6 +92,11 @@ fun RingScreen(
             animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
         )
 
+        // Expressive: Ertele düğmesi yavaşça dönen çiçek şekli.
+        val cookie = remember { CookieShape(lobes = 12, depth = 0.05f) }
+        val spin by rememberInfiniteTransition().animateFloat(
+            0f, 360f, infiniteRepeatable(tween(20_000, easing = LinearEasing)),
+        )
         Box(Modifier.fillMaxSize().background(c.background)) {
             when {
                 bg == "image" && image != null -> {
@@ -113,11 +120,13 @@ fun RingScreen(
 
                 if (canSnooze) {
                     Box(
-                        Modifier.scale(pulse).size(200.dp).clip(CircleShape).background(c.accent)
+                        Modifier.scale(pulse).size(200.dp)
+                            .rotate(if (c.expressive) spin else 0f)
+                            .clip(if (c.expressive) cookie else CircleShape).background(c.accent)
                             .clickable(role = Role.Button, onClick = onSnooze),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.rotate(if (c.expressive) -spin else 0f)) {
                             Txt("Ertele", TextStyle(fontSize = 32.sp, fontWeight = FontWeight.SemiBold), c.onAccent)
                             Txt("${settings.snoozeMinutes} dakika", TextStyle(fontSize = 16.sp), c.onAccent.copy(alpha = 0.8f))
                         }

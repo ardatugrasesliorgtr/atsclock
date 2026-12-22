@@ -61,6 +61,7 @@ import androidx.compose.ui.zIndex
 import app.saat.core.SaatController
 import app.saat.core.Tab
 import app.saat.core.ThemeMode
+import app.saat.core.DesignStyle
 
 internal enum class Page(val title: String) {
     HOME("Ayarlar"), THEME("Tema ve renk"), NAV("Alt menü"), SOUND("Ses ve titreşim"),
@@ -86,13 +87,13 @@ fun SettingsDialog(controller: SaatController, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (page != Page.HOME) {
-                        RoundIconButton(Glyph.ChevronLeft, "Geri", back)
+                        RoundIconButton(Glyph.ChevronLeft, "Geri", onClick = back)
                         Spacer(Modifier.width(12.dp))
                     } else {
                         Spacer(Modifier.width(8.dp))
                     }
                     Txt(page.title, Type.title.copy(fontSize = if (page == Page.HOME) 40.sp else 28.sp), c.text, Modifier.weight(1f))
-                    if (page == Page.HOME) RoundIconButton(Glyph.Close, "Kapat", onDismiss)
+                    if (page == Page.HOME) RoundIconButton(Glyph.Close, "Kapat", onClick = onDismiss)
                 }
                 AnimatedContent(
                     targetState = page,
@@ -131,7 +132,10 @@ internal fun Home(controller: SaatController, onOpen: (Page) -> Unit, onDismiss:
     val missing = rememberPermissions().count { it.granted == false }
 
     Group("Görünüm")
-    MenuRow(Glyph.Palette, "Tema ve renk", value = themeNames[s.theme], swatch = Color(s.accent)) { onOpen(Page.THEME) }
+    MenuRow(
+        Glyph.Palette, "Tema ve renk",
+        value = if (s.style == DesignStyle.EXPRESSIVE) "Expressive" else themeNames[s.theme], swatch = Color(s.accent),
+    ) { onOpen(Page.THEME) }
     MenuRow(Glyph.Menu, "Alt menü", value = "${s.tabs.size} sekme") { onOpen(Page.NAV) }
 
     Group("Alarm")
@@ -191,13 +195,19 @@ private fun MenuRow(
 ) {
     val c = LocalSaat.current
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(if (c.expressive) 20.dp else 14.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(glyph, c.text, size = 24.dp)
-        Txt(title, Type.body.copy(fontSize = 18.sp), c.text, Modifier.weight(1f).padding(start = 18.dp))
+        if (c.expressive) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(30)).background(c.container), contentAlignment = Alignment.Center) {
+                Icon(glyph, c.onContainer, size = 22.dp)
+            }
+        } else {
+            Icon(glyph, c.text, size = 24.dp)
+        }
+        Txt(title, Type.body.copy(fontSize = 18.sp), c.text, Modifier.weight(1f).padding(start = if (c.expressive) 14.dp else 18.dp))
         if (value != null) Txt(value, Type.small.copy(fontSize = 15.sp), c.muted, Modifier.padding(end = 8.dp))
         if (swatch != null) Box(Modifier.padding(end = 8.dp).size(16.dp).clip(CircleShape).background(swatch))
         if (badge != null) {
@@ -220,9 +230,13 @@ private fun Label(title: String) {
 // ---------------------------------------------------------------- Alt sayfalar
 
 @Composable
-private fun ThemePage(controller: SaatController) = Inset {
+internal fun ThemePage(controller: SaatController) = Inset {
     val c = LocalSaat.current
     val s by controller.settings.collectAsState()
+    Label("Tasarım stili")
+    Options(listOf(DesignStyle.EXPRESSIVE to "Expressive", DesignStyle.CLASSIC to "Klasik"), s.style) { v ->
+        controller.updateSettings { it.copy(style = v) }
+    }
     Label("Tema")
     Options(themeNames.toList(), s.theme) { m -> controller.updateSettings { it.copy(theme = m) } }
     Spacer(Modifier.height(8.dp))
@@ -440,22 +454,7 @@ private fun BackgroundSwatch(selected: Boolean, brush: Brush, description: Strin
 }
 
 @Composable
-private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val c = LocalSaat.current
-    Row(
-        Modifier.fillMaxWidth().clip(CircleShape).background(c.surface).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEach { (value, text) ->
-            val sel = value == selected
-            Box(
-                Modifier.weight(1f).height(44.dp).clip(CircleShape)
-                    .background(if (sel) c.surfaceHigh else Color.Transparent)
-                    .clickable(role = Role.RadioButton) { onSelect(value) },
-                contentAlignment = Alignment.Center,
-            ) { Txt(text, Type.body, if (sel) c.accent else c.text) }
-        }
-    }
-}
+private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
+    ChoiceGroup(options, selected, onSelect)
 
-const val APP_VERSION = "0.4.0"
+const val APP_VERSION = "0.5.0"

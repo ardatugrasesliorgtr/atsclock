@@ -21,6 +21,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -179,11 +185,13 @@ fun TimerScreen(controller: SaatController) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf(5, 10, 15, 30).forEach { min ->
                     val sel = t.durationMs == min * 60_000L
+                    val bg = when { sel && c.expressive -> c.accent; sel -> c.surfaceHigh; c.expressive -> c.container; else -> c.surface }
+                    val fg = when { sel && c.expressive -> c.onAccent; sel -> c.accent; c.expressive -> c.onContainer; else -> c.text }
                     Box(
-                        Modifier.clip(CircleShape).background(if (sel) c.surfaceHigh else c.surface)
+                        Modifier.clip(if (c.expressive) RoundedCornerShape(30) else CircleShape).background(bg)
                             .clickable(role = Role.Button) { controller.setTimerDuration(min * 60_000L) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) { Txt("$min dk", Type.body, if (sel) c.accent else c.text) }
+                    ) { Txt("$min dk", Type.body, fg) }
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -264,18 +272,40 @@ private fun Wheel(range: Int, value: Int, onChange: (Int) -> Unit) {
     }
 }
 
-/** Zamanlayıcı çalışırken kalan süreyi gösteren halka. */
+/** Zamanlayıcı çalışırken kalan süreyi gösteren halka. Expressive'de dalgalı ve dalgası akar. */
 @Composable
 private fun ProgressRing(progress: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = LocalSaat.current
+    val phase by rememberInfiniteTransition().animateFloat(
+        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(2400, easing = LinearEasing)),
+    )
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = size.minDimension * 0.035f
-            val inset = stroke
-            val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
-            drawArc(c.surfaceHigh, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-            drawArc(c.accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            drawCircle(c.surface, min(size.width, size.height) / 2f - stroke * 2.2f)
+            val inset = stroke * 1.6f
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val radius = size.minDimension / 2f - inset
+            if (c.expressive) {
+                // İz: düz ince halka; ilerleme: dalgalı kalın yay.
+                val sweep = 360f * progress
+                drawArc(
+                    c.surfaceHigh, -90f + sweep + 6f, (360f - sweep - 12f).coerceAtLeast(0f), false,
+                    Offset(center.x - radius, center.y - radius), androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
+                    style = Stroke(stroke * 0.6f, cap = StrokeCap.Round),
+                )
+                if (sweep > 0.5f) {
+                    drawPath(
+                        wavyArc(center, radius, amplitude = stroke * 0.28f, waves = 20, startDeg = -90f, sweepDeg = sweep, phase = phase),
+                        c.accent, style = Stroke(stroke, cap = StrokeCap.Round),
+                    )
+                }
+                drawCircle(c.container.copy(alpha = 0.35f), radius - stroke * 1.8f)
+            } else {
+                val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
+                drawArc(c.surfaceHigh, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                drawArc(c.accent, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawCircle(c.surface, min(size.width, size.height) / 2f - stroke * 2.2f)
+            }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) { content() }
     }

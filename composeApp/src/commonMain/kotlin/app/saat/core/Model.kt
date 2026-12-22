@@ -23,6 +23,10 @@ data class Alarm(
 @Serializable
 enum class ThemeMode { SYSTEM, DARK, AMOLED, LIGHT }
 
+/** Klasik: sade, serif başlıklı. Expressive: tonal renkler, şekil değiştiren düğmeler (Material 3 Expressive esinli). */
+@Serializable
+enum class DesignStyle { CLASSIC, EXPRESSIVE }
+
 /** Alt menü sekmeleri. */
 @Serializable
 enum class Tab(val title: String) { WORLD("Dünya saati"), STOPWATCH("Kronometre"), ALARM("Alarm"), TIMER("Zamanlayıcı") }
@@ -30,6 +34,7 @@ enum class Tab(val title: String) { WORLD("Dünya saati"), STOPWATCH("Kronometre
 @Serializable
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
+    val style: DesignStyle = DesignStyle.EXPRESSIVE,
     /** ARGB renk. */
     val accent: Long = 0xFFE8664A,
     val snoozeMinutes: Int = 10,

@@ -123,7 +123,7 @@ fun CityPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Txt("Şehir ekle", Type.title.copy(fontSize = 28.sp), c.text, Modifier.weight(1f))
-                RoundIconButton(Glyph.Close, "Kapat", onDismiss)
+                RoundIconButton(Glyph.Close, "Kapat", onClick = onDismiss)
             }
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
