@@ -3,12 +3,17 @@
 # İçinde Java yok; sistemin Java 17+'sını kullanır. Jar'da amd64 ve arm64 grafik kitaplığı var.
 # Debian 12+, Ubuntu 22.04+, Pardus ve türevlerinde çalışır.
 # Kullanım: packaging/linux-deb.sh   (isteğe bağlı: GRADLE_ARGS="--offline")
+# Ön sürüm: DEB_VERSION="1.0.0~beta1" packaging/linux-deb.sh
+#   Paket sürümü 1.0.0~beta1 olur (apt, kararlı 1.0.0'ı daha yeni sayar);
+#   dosya adı ats-clock_1.0.0-beta1_all.deb (GitHub "~" karakterini sevmez).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 VER=$(grep -m1 'val appVersion' composeApp/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+DEBVER=${DEB_VERSION:-$VER}
+FILEVER=${DEBVER//\~/-}
 OUT=composeApp/build/deb-all
-PKG="$OUT/ats-clock_${VER}_all"
+PKG="$OUT/ats-clock_${FILEVER}_all"
 
 ./gradlew -q ${GRADLE_ARGS:-} -Psaat.target=linux-all :composeApp:packageUberJarForCurrentOS
 JAR=$(ls -t composeApp/build/compose/jars/*.jar | head -1)
@@ -41,12 +46,12 @@ License: GPL-3+
  version 3 can be found in /usr/share/common-licenses/GPL-3.
 EOT
 printf 'ats-clock (%s) stable; urgency=medium\n\n  * Sürüm %s.\n\n -- Arda Tuğra SESLİ <ardatugrasesli@proton.me>  %s\n' \
-    "$VER" "$VER" "$(date -R)" | gzip -9n > "$DOC/changelog.gz"
+    "$DEBVER" "$DEBVER" "$(date -R)" | gzip -9n > "$DOC/changelog.gz"
 
 SIZE=$(du -sk --exclude=DEBIAN "$PKG" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<EOT
 Package: ats-clock
-Version: $VER
+Version: $DEBVER
 Architecture: all
 Maintainer: Arda Tuğra SESLİ <ardatugrasesli@proton.me>
 Installed-Size: $SIZE
@@ -62,5 +67,5 @@ Description: Açık kaynak, çevrim dışı saat uygulaması
  and focus timer. No ads, no tracking.
 EOT
 
-dpkg-deb --root-owner-group -Zxz --build "$PKG" "$OUT/" >/dev/null
-echo "$OUT/ats-clock_${VER}_all.deb"
+dpkg-deb --root-owner-group -Zxz --build "$PKG" "$OUT/ats-clock_${FILEVER}_all.deb" >/dev/null
+echo "$OUT/ats-clock_${FILEVER}_all.deb"
