@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Analog saat widget'ı. Akrep ve yelkovanı sistem döndürür; pil harcamaz. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="4dp">
+
+    <AnalogClock
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:dial="@drawable/analog_dial_dark"
+        android:hand_hour="@drawable/analog_hour_dark"
+        android:hand_minute="@drawable/analog_minute_dark" />
+</FrameLayout>

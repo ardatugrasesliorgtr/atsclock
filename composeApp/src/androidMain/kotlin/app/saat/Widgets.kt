@@ -25,6 +25,16 @@ class NextAlarmWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.updateAll(context)
 }
 
+/** Ana ekran widget'ı: analog saat. */
+class AnalogClockWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.updateAll(context)
+}
+
+/** Ana ekran widget'ı: büyük dijital saat ve tarih. */
+class DigitalClockWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.updateAll(context)
+}
+
 /**
  * Widget'ları uygulamanın durumundan çizer. Saat ve tarihi TextClock kendisi günceller;
  * alarm bilgisi alarmlar/ayarlar değişince, alarm çalınca ve yarım saatte bir yenilenir.
@@ -36,7 +46,9 @@ object Widgets {
         val manager = AppWidgetManager.getInstance(context)
         val clockIds = manager.getAppWidgetIds(ComponentName(context, ClockWidget::class.java))
         val nextIds = manager.getAppWidgetIds(ComponentName(context, NextAlarmWidget::class.java))
-        if (clockIds.isEmpty() && nextIds.isEmpty()) return
+        val analogIds = manager.getAppWidgetIds(ComponentName(context, AnalogClockWidget::class.java))
+        val digitalIds = manager.getAppWidgetIds(ComponentName(context, DigitalClockWidget::class.java))
+        if (clockIds.isEmpty() && nextIds.isEmpty() && analogIds.isEmpty() && digitalIds.isEmpty()) return
 
         val controller = SaatApplication.controller
         val settings = controller.settings.value
@@ -72,6 +84,19 @@ object Widgets {
             v.setTextColor(R.id.alarm_text, p.text)
             v.setInt(R.id.alarm_icon, "setColorFilter", accent)
             v.setTextViewText(R.id.alarm_text, whenText?.let { if (label != null) "$it · $label" else it } ?: "Alarm yok")
+            v.setOnClickPendingIntent(R.id.root, open)
+            manager.updateAppWidget(id, v)
+        }
+        for (id in analogIds) {
+            val v = RemoteViews(context.packageName, if (dark) R.layout.widget_analog_dark else R.layout.widget_analog_light)
+            v.setOnClickPendingIntent(R.id.root, open)
+            manager.updateAppWidget(id, v)
+        }
+        for (id in digitalIds) {
+            val v = RemoteViews(context.packageName, R.layout.widget_digital)
+            v.setInt(R.id.root, "setBackgroundResource", p.bg)
+            v.setTextColor(R.id.time, p.text)
+            v.setTextColor(R.id.date, p.muted)
             v.setOnClickPendingIntent(R.id.root, open)
             manager.updateAppWidget(id, v)
         }

@@ -488,4 +488,4 @@ private fun BackgroundSwatch(selected: Boolean, brush: Brush, description: Strin
 private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
     ChoiceGroup(options, selected, onSelect)
 
-const val APP_VERSION = "0.6.0"
+const val APP_VERSION = "0.7.0"

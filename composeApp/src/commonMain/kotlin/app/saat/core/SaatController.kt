@@ -189,6 +189,12 @@ class SaatController(
 
     fun addCity(zoneId: String) = updateSettings { if (zoneId in it.cities) it else it.copy(cities = it.cities + zoneId) }
     fun removeCity(zoneId: String) = updateSettings { it.copy(cities = it.cities - zoneId) }
+    fun moveCity(zoneId: String, delta: Int) = updateSettings { s ->
+        val i = s.cities.indexOf(zoneId)
+        val j = i + delta
+        if (i < 0 || j !in s.cities.indices) s
+        else s.copy(cities = s.cities.toMutableList().apply { add(j, removeAt(i)) })
+    }
 
     // ---------- Alt menü ----------
 

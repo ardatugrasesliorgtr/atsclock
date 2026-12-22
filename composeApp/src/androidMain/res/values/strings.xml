@@ -4,5 +4,9 @@
     <string name="widget_clock_name">Saat ve sonraki alarm</string>
     <string name="widget_clock_desc">Büyük saat, tarih ve sıradaki alarm</string>
     <string name="widget_next_name">Sonraki alarm</string>
-    <string name="widget_next_desc">Sıradaki alarmın saati ve ne kadar kaldığı</string>
+    <string name="widget_next_desc">Sıradaki alarmın saati ve günü</string>
+    <string name="widget_analog_name">Analog saat</string>
+    <string name="widget_analog_desc">Çentikli kadranlı yuvarlak saat</string>
+    <string name="widget_digital_name">Dijital saat</string>
+    <string name="widget_digital_desc">Büyük serif saat ve tarih</string>
 </resources>

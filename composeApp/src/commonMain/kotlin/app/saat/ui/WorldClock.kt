@@ -1,6 +1,21 @@
 package app.saat.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,11 +79,19 @@ fun WorldClockScreen(controller: SaatController) {
     val localOffset = localZone.offsetAt(instant).totalSeconds
     val local = instant.toLocalDateTime(localZone)
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    // Sürükleme durumu: basılı tutup bırakınca menü, basılı tutup sürükleyince sıralama.
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    var travelled by remember { mutableFloatStateOf(0f) }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var rowPx by remember { mutableFloatStateOf(1f) }
+    val gapPx = with(LocalDensity.current) { 10.dp.toPx() }
+    val moveThreshold = with(LocalDensity.current) { 12.dp.toPx() }
+
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Txt(Format.time(local.hour, local.minute), Type.hugeTime, c.text, Modifier.padding(top = 16.dp))
-            Txt("Yerel saat • ${cityName(localZone.id)}", Type.body, c.muted, Modifier.padding(bottom = 16.dp))
-            Divider()
+            Txt("Yerel saat • ${cityName(localZone.id)}", Type.body, c.muted, Modifier.padding(bottom = 8.dp))
         }
         if (settings.cities.isEmpty()) {
             item { Txt("Şehir eklemek için + düğmesine dokun.", Type.body, c.muted, Modifier.padding(top = 24.dp)) }
@@ -91,19 +114,76 @@ fun WorldClockScreen(controller: SaatController) {
                 dayShift < 0 -> " • Dün"
                 else -> ""
             }
-            SwipeToDelete(onDelete = { controller.removeCity(id) }) {
-                Row(
-                    Modifier.fillMaxWidth().background(c.background).padding(vertical = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Txt(cityName(id), Type.body.copy(fontSize = 20.sp), c.text)
-                        Txt(diffText, Type.small, c.muted)
+            val isDragged = dragging == id
+            val elevation by animateDpAsState(if (isDragged) 12.dp else 0.dp)
+            val shape = cardShape()
+            Box(
+                (if (isDragged) Modifier else Modifier.animateItem())
+                    .zIndex(if (isDragged) 1f else 0f)
+                    .graphicsLayer { translationY = if (isDragged) offset else 0f }
+            ) {
+                SwipeToDelete(onDelete = { controller.removeCity(id) }) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .onSizeChanged { rowPx = it.height + gapPx }
+                            .shadow(elevation, shape)
+                            .clip(shape)
+                            .background(if (isDragged) c.surfaceHigh else c.surface)
+                            .border(1.dp, c.outline, shape)
+                            .pointerInput(id) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { dragging = id; offset = 0f; travelled = 0f },
+                                    onDragEnd = {
+                                        // Hiç kımıldamadıysa bu bir "basılı tut": seçenekleri göster.
+                                        if (travelled < moveThreshold) menuFor = id
+                                        dragging = null; offset = 0f
+                                    },
+                                    onDragCancel = { dragging = null; offset = 0f },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        offset += amount.y
+                                        travelled += abs(amount.y) + abs(amount.x)
+                                        val cities = controller.settings.value.cities
+                                        val i = cities.indexOf(id)
+                                        if (offset > rowPx / 2 && i < cities.lastIndex) {
+                                            controller.moveCity(id, 1); offset -= rowPx
+                                        } else if (offset < -rowPx / 2 && i > 0) {
+                                            controller.moveCity(id, -1); offset += rowPx
+                                        }
+                                    },
+                                )
+                            }
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Txt(cityName(id), Type.body.copy(fontSize = 20.sp), c.text)
+                            Txt(diffText, Type.small, c.muted)
+                        }
+                        Txt(Format.time(t.hour, t.minute), Type.bigTime.copy(fontSize = 44.sp), c.text)
                     }
-                    Txt(Format.time(t.hour, t.minute), Type.bigTime.copy(fontSize = 44.sp), c.text)
+                }
+                DropdownMenu(
+                    expanded = menuFor == id,
+                    onDismissRequest = { menuFor = null },
+                    containerColor = c.surfaceHigh,
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    DropdownMenuItem(
+                        text = { Txt("Sil", Type.body, c.accent) },
+                        leadingIcon = { Icon(Glyph.Trash, c.accent, size = 20.dp) },
+                        onClick = { menuFor = null; controller.removeCity(id) },
+                    )
                 }
             }
-            Divider()
+        }
+        if (settings.cities.size > 1) {
+            item {
+                Txt(
+                    "Sıralamak için basılı tutup sürükle, silmek için basılı tut ya da kaydır",
+                    Type.small.copy(fontSize = 13.sp), c.disabled, Modifier.fillMaxWidth().padding(top = 6.dp), center = true,
+                )
+            }
         }
     }
 }

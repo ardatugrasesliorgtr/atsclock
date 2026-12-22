@@ -65,6 +65,20 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_alarm_info" />
         </receiver>
 
+        <receiver android:name=".AnalogClockWidget" android:exported="true" android:label="@string/widget_analog_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_analog_info" />
+        </receiver>
+
+        <receiver android:name=".DigitalClockWidget" android:exported="true" android:label="@string/widget_digital_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_digital_info" />
+        </receiver>
+
         <service
             android:name=".RingService"
             android:exported="false"
