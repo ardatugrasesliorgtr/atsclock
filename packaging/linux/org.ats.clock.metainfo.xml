@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.ats.clock</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Saat</name>
+  <name xml:lang="en">Clock</name>
+  <summary>Açık kaynak, çevrim dışı saat uygulaması</summary>
+  <summary xml:lang="en">Open-source, offline clock app</summary>
+  <description>
+    <p>Alarm, zamanlayıcı, kronometre, dünya saati ve çalışma sayacı. Reklamsız, takipsiz, internet gerektirmez.</p>
+    <p xml:lang="en">Alarms, timer, stopwatch, world clock and focus timer. No ads, no tracking, no internet needed.</p>
+  </description>
+  <launchable type="desktop-id">org.ats.clock.desktop</launchable>
+  <developer id="org.ardatugrasesli">
+    <name>Arda Tuğra SESLİ</name>
+  </developer>
+  <url type="homepage">https://ardatugrasesli.org.tr/apps/clock</url>
+  <url type="vcs-browser">https://github.com/ardatugrasesliorgtr/atsclock</url>
+  <url type="donation">https://buymeacoffee.com/ardatugrasesli</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.0" date="2026-12-22"/>
+  </releases>
+</component>

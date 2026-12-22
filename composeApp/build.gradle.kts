@@ -15,7 +15,10 @@ kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
-    jvm("desktop")
+    jvm("desktop") {
+        // Debian 12 ve Ubuntu 22.04'teki Java 17'de de çalışsın.
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
 
     sourceSets {
         commonMain.dependencies {
@@ -39,13 +42,16 @@ kotlin {
             dependencies {
                 // Varsayılan: derlenen işletim sisteminin yerel grafik kitaplığı (Skiko).
                 // Linux'ta Windows zip'i için: -Psaat.target=windows (bkz. packaging/windows-zip.sh)
-                implementation(
-                    when (project.findProperty("saat.target")) {
-                        "windows" -> compose.desktop.windows_x64
-                        "linux" -> compose.desktop.linux_x64
-                        else -> compose.desktop.currentOs
-                    },
-                )
+                // -Psaat.target=linux-all: amd64 + arm64 birlikte (ats-clock_all.deb, bkz. packaging/linux-deb.sh)
+                when (project.findProperty("saat.target")) {
+                    "windows" -> implementation(compose.desktop.windows_x64)
+                    "linux" -> implementation(compose.desktop.linux_x64)
+                    "linux-all" -> {
+                        implementation(compose.desktop.linux_x64)
+                        implementation(compose.desktop.linux_arm64)
+                    }
+                    else -> implementation(compose.desktop.currentOs)
+                }
                 implementation(libs.coroutines.swing)
             }
         }
@@ -96,7 +102,7 @@ compose.desktop {
         nativeDistributions {
             // Msi/Exe yalnızca Windows'ta, Deb/Rpm yalnızca Linux'ta üretilebilir (jpackage çapraz derlemez).
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage, TargetFormat.Msi, TargetFormat.Exe)
-            packageName = "saat"
+            packageName = "ats-clock"
             packageVersion = appVersion
             description = "Açık kaynak, çevrim dışı saat uygulaması"
             vendor = "Arda Tuğra SESLİ"

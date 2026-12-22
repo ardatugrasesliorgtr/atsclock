@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Saat
+Name[en]=Clock
+Name[fr]=Horloge
+Name[es]=Reloj
+Name[de]=Uhr
+GenericName=Saat
+GenericName[en]=Clock
+Comment=Alarm, zamanlayıcı, kronometre ve dünya saati
+Comment[en]=Alarms, timer, stopwatch and world clock
+Exec=ats-clock
+Icon=org.ats.clock
+Terminal=false
+Categories=Utility;Clock;
+Keywords=alarm;timer;stopwatch;clock;saat;zamanlayıcı;kronometre;
+StartupWMClass=org-ats-clock-MainKt

@@ -31,8 +31,15 @@ Yerelde (JDK 17+ ve Android SDK ile):
 ./gradlew :composeApp:assembleDebug     # APK
 ./gradlew :composeApp:run               # Linux'ta çalıştır
 ./gradlew :composeApp:desktopTest       # testler
-./gradlew :composeApp:packageDeb        # Linux .deb (fakeroot gerekir)
+packaging/linux-deb.sh                  # Linux: ats-clock_<sürüm>_all.deb
 ./gradlew :composeApp:createDistributable  # Linux, kurulumsuz klasör
+```
+
+`ats-clock_<sürüm>_all.deb` içinde Java taşımaz; sistemin Java 17+'sını kullanır ve
+amd64 ile arm64'te çalışır (Debian 12+, Ubuntu 22.04+, Pardus). Kurulum:
+
+```bash
+sudo apt install ./ats-clock_1.0.0_all.deb
 ```
 
 Windows kurucusu (.msi/.exe) yalnızca Windows'ta derlenir (`packageMsi`). Linux'ta

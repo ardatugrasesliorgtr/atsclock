@@ -25,8 +25,8 @@ jobs:
       - name: Android APK (debug)
         run: ./gradlew :composeApp:assembleDebug
 
-      - name: Linux paketi (.deb)
-        run: ./gradlew :composeApp:packageDeb
+      - name: Linux paketi (ats-clock_all.deb)
+        run: packaging/linux-deb.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -35,8 +35,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: saat-linux-deb
-          path: composeApp/build/compose/binaries/main/deb/*.deb
+          name: ats-clock-linux-deb
+          path: composeApp/build/deb-all/*.deb
 
   windows:
     # jpackage Windows kurucusunu yalnızca Windows'ta üretebilir.

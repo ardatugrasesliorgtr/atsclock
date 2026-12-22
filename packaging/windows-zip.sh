@@ -17,7 +17,8 @@ cd "$ROOT"
 # İsteğe bağlı ek Gradle seçenekleri: GRADLE_ARGS="--offline" packaging/windows-zip.sh ...
 ./gradlew -q ${GRADLE_ARGS:-} -Psaat.target=windows :composeApp:packageUberJarForCurrentOS
 JAR=$(ls -t composeApp/build/compose/jars/*.jar | head -1)
-unzip -l "$JAR" | grep -q 'skiko-windows-x64.dll' || { echo "Jar'da Windows Skiko kitaplığı yok" >&2; exit 1; }
+LIST=$(unzip -l "$JAR")
+grep -q 'skiko-windows-x64.dll' <<<"$LIST" || { echo "Jar'da Windows Skiko kitaplığı yok" >&2; exit 1; }
 
 rm -rf "$OUT" && mkdir -p "$OUT/$NAME/app"
 cp "$JAR" "$OUT/$NAME/app/saat.jar"

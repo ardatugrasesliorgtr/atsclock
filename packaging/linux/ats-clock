@@ -1,0 +1,31 @@
+#!/bin/sh
+# Saat (ats-clock) başlatıcısı: sistemdeki Java 17+ ile uygulamayı açar.
+JAR=/usr/share/ats-clock/ats-clock.jar
+
+major() {
+    "$1" -version 2>&1 | sed -n 's/.* version "\([0-9][0-9]*\).*/\1/p' | head -n 1
+}
+
+ok() {
+    [ -x "$1" ] || return 1
+    v=$(major "$1")
+    [ -n "$v" ] && [ "$v" -ge 17 ]
+}
+
+JAVA=""
+for c in "${JAVA_HOME:+$JAVA_HOME/bin/java}" "$(command -v java 2>/dev/null)"; do
+    if [ -n "$c" ] && ok "$c"; then JAVA=$c; break; fi
+done
+if [ -z "$JAVA" ]; then
+    # Varsayılan Java eskiyse kurulu diğer sürümlere bak (en yenisi önce).
+    for c in $(ls -d /usr/lib/jvm/*/bin/java 2>/dev/null | sort -rV); do
+        if ok "$c"; then JAVA=$c; break; fi
+    done
+fi
+if [ -z "$JAVA" ]; then
+    echo "ats-clock: Java 17 veya üstü bulunamadı. Kurmak için: sudo apt install default-jre" >&2
+    echo "ats-clock: Java 17 or newer not found. Install it with: sudo apt install default-jre" >&2
+    exit 1
+fi
+
+exec "$JAVA" -Dfile.encoding=UTF-8 -jar "$JAR" "$@"
