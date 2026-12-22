@@ -4,6 +4,9 @@ package app.saat.core
 interface FileStore {
     fun read(name: String): String?
     fun write(name: String, text: String)
+    fun readBytes(name: String): ByteArray?
+    fun writeBytes(name: String, bytes: ByteArray)
+    fun delete(name: String)
 }
 
 /**
@@ -13,4 +16,27 @@ interface FileStore {
 interface AlarmScheduler {
     fun set(key: Int, triggerAtMillis: Long, label: String)
     fun cancel(key: Int)
+}
+
+/** Tanıtım ekranında ve ayarlarda gösterilen bir izin/ayar. */
+data class PermissionItem(
+    val id: String,
+    val title: String,
+    val description: String,
+    /** null: sistem durumu bildirmiyor (ör. üretici otomatik başlatma ayarı). */
+    val granted: Boolean?,
+)
+
+/** Arayüzün platformdan istediği işler. Linux'ta çoğu boş kalır. */
+interface PlatformActions {
+    /** İzin durumları; kullanıcı ayarlardan dönünce [refreshTick] artar, liste yeniden okunur. */
+    fun permissions(): List<PermissionItem> = emptyList()
+    fun requestPermission(id: String) {}
+    val refreshTick: kotlinx.coroutines.flow.StateFlow<Int>
+
+    /** Galeriden resim seçtirir; seçilen resmin baytlarını döndürür. */
+    fun pickImage(onResult: (ByteArray?) -> Unit)
+
+    val canPickRingtone: Boolean get() = false
+    fun pickRingtone() {}
 }

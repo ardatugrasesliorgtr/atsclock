@@ -1,23 +1,21 @@
 package app.saat
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.core.content.ContextCompat
 import app.saat.ui.RingScreen
 import app.saat.ui.SaatApp
+import app.saat.ui.rememberRingImage
 
 class MainActivity : ComponentActivity() {
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private lateinit var platform: AndroidPlatform
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -25,12 +23,15 @@ class MainActivity : ComponentActivity() {
         val controller = SaatApplication.controller
         // Uygulama güncellenmiş ya da izin değişmiş olabilir; kurulu alarmları tazele.
         controller.rescheduleAll()
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        setContent { SaatApp(controller) }
+        platform = AndroidPlatform(this, controller)
+        setContent { SaatApp(controller, platform) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Kullanıcı sistem ayarlarından dönmüş olabilir: izin durumlarını yeniden oku.
+        platform.refresh()
+        SaatApplication.controller.rescheduleAll()
     }
 }
 
@@ -40,14 +41,17 @@ class RingActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         showOverLockScreen()
+        // Geri tuşu alarmı sessizce kapatmasın; kullanıcı Ertele ya da Kapat'a bassın.
+        onBackPressedDispatcher.addCallback(this) { }
         val controller = SaatApplication.controller
         setContent {
             val info by controller.ringing.collectAsState()
             val settings by controller.settings.collectAsState()
+            val image = rememberRingImage(controller)
             LaunchedEffect(info) { if (info == null) finish() }
             info?.let {
                 RingScreen(
-                    it, settings, controller::now,
+                    it, settings, image, controller::now,
                     onSnooze = { RingService.send(this, RingService.ACTION_SNOOZE) },
                     onDismiss = { RingService.send(this, RingService.ACTION_DISMISS) },
                 )

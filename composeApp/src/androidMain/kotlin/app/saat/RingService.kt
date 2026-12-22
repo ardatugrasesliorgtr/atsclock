@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.net.Uri
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -26,6 +28,16 @@ import androidx.core.app.ServiceCompat
 class RingService : Service() {
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var volume = 1f
+    private val volumeStep = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+            volume = (volume + 1f / 30f).coerceAtMost(1f)
+            runCatching { p.setVolume(volume, volume) }
+            if (volume < 1f) handler.postDelayed(this, 1_000)
+        }
+    }
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable { finish(snooze = false) }
 
@@ -41,8 +53,11 @@ class RingService : Service() {
                 if (info == null) { stopSelf(); return START_NOT_STICKY }
                 val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
                 ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(info.label, info.key), type)
-                startSound()
-                startVibration()
+                wakeScreen()
+                showRingScreen()
+                val settings = controller.settings.value
+                startSound(settings.ringtoneUri, settings.gradualVolume)
+                if (settings.vibrate) startVibration()
                 handler.removeCallbacks(timeout)
                 handler.postDelayed(timeout, controller.settings.value.ringMinutes * 60_000L)
             }
@@ -63,8 +78,35 @@ class RingService : Service() {
         super.onDestroy()
     }
 
+    /** Ekranı uyandırır (özellikle Android 7 ve öncesinde tam ekran bildirim için gerekli). */
+    @Suppress("DEPRECATION")
+    private fun wakeScreen() {
+        if (wakeLock?.isHeld == true) return
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(
+            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+            "saat:ring",
+        ).apply { acquire(60_000) }
+    }
+
+    /**
+     * Çalma ekranını doğrudan açmayı dener. Android 9 ve öncesinde her zaman çalışır;
+     * 10+ sürümlerde arka plandan engellenir, o zaman tam ekran bildirim devreye girer.
+     */
+    private fun showRingScreen() {
+        runCatching {
+            startActivity(
+                Intent(this, RingActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+            )
+        }
+    }
+
     private fun stopAll() {
         handler.removeCallbacks(timeout)
+        handler.removeCallbacks(volumeStep)
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
         runCatching { player?.stop() }
         player?.release()
         player = null
@@ -72,12 +114,19 @@ class RingService : Service() {
         vibrator = null
     }
 
-    private fun startSound() {
+    private fun startSound(customUri: String?, gradual: Boolean) {
         if (player != null) return
+        val custom = customUri?.let(Uri::parse)
+        if (custom != null && tryPlay(custom, gradual)) return
         val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             ?: return
+        tryPlay(uri, gradual)
+    }
+
+    private fun tryPlay(uri: Uri, gradual: Boolean): Boolean {
+        volume = if (gradual) 0.05f else 1f
         player = runCatching {
             MediaPlayer().apply {
                 setAudioAttributes(
@@ -88,10 +137,13 @@ class RingService : Service() {
                 )
                 setDataSource(this@RingService, uri)
                 isLooping = true
+                setVolume(volume, volume)
                 prepare()
                 start()
             }
         }.getOrNull()
+        if (player != null && gradual) handler.postDelayed(volumeStep, 1_000)
+        return player != null
     }
 
     @Suppress("DEPRECATION")

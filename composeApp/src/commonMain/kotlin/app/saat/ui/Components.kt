@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -86,10 +87,16 @@ fun PillButton(text: String, filled: Boolean, onClick: () -> Unit, modifier: Mod
 data class NavItem(val glyph: Glyph, val label: String)
 
 @Composable
-fun BottomNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun BottomNav(
+    items: List<NavItem>,
+    selected: Int,
+    showLabels: Boolean,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = LocalSaat.current
     Row(
-        modifier.fillMaxWidth().height(76.dp)
+        modifier.fillMaxWidth().height(if (showLabels) 88.dp else 76.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(c.surface)
             .border(1.dp, c.outline, RoundedCornerShape(22.dp))
@@ -100,17 +107,43 @@ fun BottomNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modi
         items.forEachIndexed { i, item ->
             val sel = i == selected
             val bg by animateColorAsState(if (sel) c.surfaceHigh else Color.Transparent)
-            Box(
-                Modifier.width(76.dp).height(50.dp).clip(CircleShape).background(bg)
+            Column(
+                Modifier.clip(RoundedCornerShape(16.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         role = Role.Tab,
                     ) { onSelect(i) }
-                    .semantics { contentDescription = item.label },
-                contentAlignment = Alignment.Center,
-            ) { Icon(item.glyph, if (sel) c.accent else c.muted, size = 26.dp) }
+                    .semantics { contentDescription = item.label }
+                    .padding(horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.width(if (items.size > 3) 64.dp else 76.dp).height(if (showLabels) 40.dp else 50.dp)
+                        .clip(CircleShape).background(bg),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(item.glyph, if (sel) c.accent else c.muted, size = 26.dp) }
+                if (showLabels) {
+                    Txt(item.label, TextStyle(fontSize = 12.sp), if (sel) c.text else c.muted, Modifier.padding(top = 4.dp))
+                }
+            }
         }
+    }
+}
+
+/** Ayarlar satırı: başlık, isteğe bağlı açıklama ve sağda anahtar. */
+@Composable
+fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, description: String? = null) {
+    val c = LocalSaat.current
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Txt(title, TextStyle(fontSize = 17.sp), c.text)
+            if (description != null) Txt(description, TextStyle(fontSize = 14.sp), c.muted)
+        }
+        SaatSwitch(checked, onChange)
     }
 }
 

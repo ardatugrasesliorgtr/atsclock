@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
  * İkonlar kodla çiziliyor: ek kütüphane yok, APK küçük, her renkte ve boyutta keskin.
  * 24x24 birimlik bir ızgarada tanımlı.
  */
-enum class Glyph { Stopwatch, Alarm, Hourglass, Plus, Settings, Close, Check }
+enum class Glyph { Stopwatch, Alarm, Hourglass, Globe, Plus, Settings, Close, Check, Up, Down, Trash }
 
 @Composable
 fun Icon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 26.dp) {
@@ -53,6 +53,18 @@ fun Icon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 2
                     moveTo(7.5f, 3f); lineTo(7.5f, 6.5f); lineTo(12f, 12f); lineTo(16.5f, 6.5f); lineTo(16.5f, 3f)
                     moveTo(7.5f, 21f); lineTo(7.5f, 17.5f); lineTo(12f, 12f); lineTo(16.5f, 17.5f); lineTo(16.5f, 21f)
                 }, color, style = stroke)
+            }
+            Glyph.Globe -> {
+                drawCircle(color, 9f * u, p(12f, 12f), style = stroke)
+                line(3f, 12f, 21f, 12f)
+                drawOval(color, p(8f, 3f), androidx.compose.ui.geometry.Size(8f * u, 18f * u), style = stroke)
+            }
+            Glyph.Up -> drawPath(path(u) { moveTo(6f, 15f); lineTo(12f, 9f); lineTo(18f, 15f) }, color, style = stroke)
+            Glyph.Down -> drawPath(path(u) { moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f) }, color, style = stroke)
+            Glyph.Trash -> {
+                line(4f, 6.5f, 20f, 6.5f)
+                line(9.5f, 6.5f, 9.5f, 3.5f); line(9.5f, 3.5f, 14.5f, 3.5f); line(14.5f, 3.5f, 14.5f, 6.5f)
+                drawPath(path(u) { moveTo(6f, 6.5f); lineTo(7f, 20.5f); lineTo(17f, 20.5f); lineTo(18f, 6.5f) }, color, style = stroke)
             }
             Glyph.Plus -> { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) }
             Glyph.Close -> { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) }

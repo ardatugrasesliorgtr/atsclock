@@ -11,7 +11,13 @@ import androidx.compose.ui.window.rememberWindowState
 import app.saat.core.AlarmScheduler
 import app.saat.core.FileStore
 import app.saat.core.SaatController
+import app.saat.core.PlatformActions
 import app.saat.ui.RingScreen
+import app.saat.ui.rememberRingImage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.awt.FileDialog
+import java.awt.Frame
 import app.saat.ui.SaatApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +39,9 @@ class DesktopFileStore(private val dir: File) : FileStore {
         tmp.writeText(text)
         Files.move(tmp.toPath(), File(dir, name).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
+    override fun readBytes(name: String): ByteArray? = File(dir, name).takeIf { it.exists() }?.readBytes()
+    override fun writeBytes(name: String, bytes: ByteArray) = File(dir, name).writeBytes(bytes)
+    override fun delete(name: String) { File(dir, name).delete() }
 
     companion object {
         fun default(): DesktopFileStore {
@@ -68,12 +77,26 @@ class DesktopScheduler(scope: CoroutineScope) : AlarmScheduler {
     override fun cancel(key: Int) { pending.remove(key) }
 }
 
+/** Linux'ta izin sistemi yok; resim için masaüstünün dosya seçicisi açılır. */
+class DesktopPlatform : PlatformActions {
+    override val refreshTick: StateFlow<Int> = MutableStateFlow(0)
+    override fun pickImage(onResult: (ByteArray?) -> Unit) {
+        val dialog = FileDialog(null as Frame?, "Arka plan resmi seç", FileDialog.LOAD).apply {
+            setFilenameFilter { _, name -> name.lowercase().substringAfterLast('.') in setOf("png", "jpg", "jpeg", "webp") }
+            isVisible = true
+        }
+        val file = dialog.file?.let { File(dialog.directory, it) }
+        onResult(file?.takeIf { it.length() < 20_000_000 }?.readBytes())
+    }
+}
+
 fun main() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val scheduler = DesktopScheduler(scope)
     val controller = SaatController(DesktopFileStore.default(), scheduler)
     scheduler.onFire = controller::onFired
     controller.rescheduleAll()
+    val platform = DesktopPlatform()
 
     application {
         Window(
@@ -81,7 +104,7 @@ fun main() {
             title = "Saat",
             state = rememberWindowState(width = 440.dp, height = 860.dp),
         ) {
-            SaatApp(controller)
+            SaatApp(controller, platform)
         }
 
         val ringing by controller.ringing.collectAsState()
@@ -93,7 +116,7 @@ fun main() {
                 alwaysOnTop = true,
                 state = remember(info) { androidx.compose.ui.window.WindowState(width = 400.dp, height = 560.dp) },
             ) {
-                RingScreen(info, settings, controller::now, controller::snooze, controller::dismiss)
+                RingScreen(info, settings, rememberRingImage(controller), controller::now, controller::snooze, controller::dismiss)
             }
             LaunchedEffect(info) {
                 val until = System.currentTimeMillis() + settings.ringMinutes * 60_000L

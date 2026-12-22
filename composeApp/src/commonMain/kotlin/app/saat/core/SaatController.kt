@@ -51,10 +51,24 @@ class SaatController(
         apply(a)
     }
 
+    /** Son silinen alarm: "Geri al" için tutulur. */
+    private val _lastDeleted = MutableStateFlow<Alarm?>(null)
+    val lastDeleted: StateFlow<Alarm?> = _lastDeleted.asStateFlow()
+
     fun delete(id: Int) {
+        _lastDeleted.value = _alarms.value.firstOrNull { it.id == id }
         _alarms.update { list -> list.filterNot { it.id == id } }
         persistAlarms()
         scheduler.cancel(id)
+    }
+
+    fun undoDelete() {
+        _lastDeleted.value?.let(::save)
+        _lastDeleted.value = null
+    }
+
+    fun clearUndo() {
+        _lastDeleted.value = null
     }
 
     fun setEnabled(id: Int, enabled: Boolean) {
@@ -137,6 +151,51 @@ class SaatController(
         files.write(SETTINGS_FILE, json.encodeToString(AppSettings.serializer(), _settings.value))
     }
 
+    // ---------- Çalma ekranı arka planı ----------
+
+    private val _ringImageVersion = MutableStateFlow(0)
+    /** Resim değişince artar; arayüz resmi yeniden yükler. */
+    val ringImageVersion: StateFlow<Int> = _ringImageVersion.asStateFlow()
+
+    fun ringImage(): ByteArray? = files.readBytes(RING_IMAGE_FILE)
+
+    fun setRingImage(bytes: ByteArray) {
+        files.writeBytes(RING_IMAGE_FILE, bytes)
+        _ringImageVersion.update { it + 1 }
+        updateSettings { it.copy(ringBackground = "image") }
+    }
+
+    fun setRingBackground(value: String) {
+        if (value != "image") {
+            files.delete(RING_IMAGE_FILE)
+            _ringImageVersion.update { it + 1 }
+        }
+        updateSettings { it.copy(ringBackground = value) }
+    }
+
+    // ---------- Dünya saati ----------
+
+    fun addCity(zoneId: String) = updateSettings { if (zoneId in it.cities) it else it.copy(cities = it.cities + zoneId) }
+    fun removeCity(zoneId: String) = updateSettings { it.copy(cities = it.cities - zoneId) }
+
+    // ---------- Alt menü ----------
+
+    fun setTabVisible(tab: Tab, visible: Boolean) = updateSettings { s ->
+        val tabs = if (visible) {
+            if (tab in s.tabs) s.tabs else s.tabs + tab
+        } else {
+            (s.tabs - tab).ifEmpty { s.tabs } // en az bir sekme kalmalı
+        }
+        s.copy(tabs = tabs, startTab = if (s.startTab in tabs) s.startTab else tabs.first())
+    }
+
+    fun moveTab(tab: Tab, delta: Int) = updateSettings { s ->
+        val i = s.tabs.indexOf(tab)
+        val j = i + delta
+        if (i < 0 || j !in s.tabs.indices) s
+        else s.copy(tabs = s.tabs.toMutableList().apply { add(j, removeAt(i)) })
+    }
+
     private fun persistAlarms() = files.write(ALARMS_FILE, json.encodeToString(_alarms.value))
 
     private inline fun <reified T> load(name: String): T? =
@@ -147,5 +206,6 @@ class SaatController(
         const val TIMER_KEY = 0
         private const val ALARMS_FILE = "alarms.json"
         private const val SETTINGS_FILE = "settings.json"
+        private const val RING_IMAGE_FILE = "ring_background.img"
     }
 }

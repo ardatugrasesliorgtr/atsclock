@@ -19,6 +19,10 @@ data class Alarm(
 @Serializable
 enum class ThemeMode { SYSTEM, DARK, AMOLED, LIGHT }
 
+/** Alt menü sekmeleri. */
+@Serializable
+enum class Tab(val title: String) { WORLD("Dünya saati"), STOPWATCH("Kronometre"), ALARM("Alarm"), TIMER("Zamanlayıcı") }
+
 @Serializable
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
@@ -27,6 +31,26 @@ data class AppSettings(
     val snoozeMinutes: Int = 10,
     /** Kapatılmazsa alarm kaç dakika sonra susar. */
     val ringMinutes: Int = 10,
+
+    /** İlk açılış tanıtımı tamamlandı mı. */
+    val onboardingDone: Boolean = false,
+
+    /** Alt menüde görünen sekmeler, bu sırayla. Dünya saati varsayılan olarak kapalı. */
+    val tabs: List<Tab> = listOf(Tab.STOPWATCH, Tab.ALARM, Tab.TIMER),
+    val showTabLabels: Boolean = false,
+    val startTab: Tab = Tab.ALARM,
+
+    /** Dünya saati şehirleri (IANA saat dilimi kimlikleri). */
+    val cities: List<String> = listOf("Europe/London", "America/New_York", "Asia/Tokyo"),
+
+    /** Çalma ekranı arka planı: "none", "g0".."g5" (hazır geçişler) ya da "image". */
+    val ringBackground: String = "g0",
+    /** Boşsa sistemin varsayılan alarm sesi. */
+    val ringtoneUri: String? = null,
+    val ringtoneName: String? = null,
+    val vibrate: Boolean = true,
+    /** Ses sıfırdan başlayıp yavaşça yükselir. */
+    val gradualVolume: Boolean = true,
 )
 
 /** Şu an çalan alarm (ya da zamanlayıcı). */

@@ -1,6 +1,10 @@
 package app.saat.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,68 +16,137 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.saat.core.Alarm
+import app.saat.core.PlatformActions
 import app.saat.core.SaatController
+import app.saat.core.Tab
+import kotlinx.coroutines.delay
 
-private val navItems = listOf(
-    NavItem(Glyph.Stopwatch, "Kronometre"),
-    NavItem(Glyph.Alarm, "Alarm"),
-    NavItem(Glyph.Hourglass, "Zamanlayıcı"),
-)
+val LocalPlatform = staticCompositionLocalOf<PlatformActions> { error("PlatformActions sağlanmadı") }
+
+fun Tab.glyph() = when (this) {
+    Tab.WORLD -> Glyph.Globe
+    Tab.STOPWATCH -> Glyph.Stopwatch
+    Tab.ALARM -> Glyph.Alarm
+    Tab.TIMER -> Glyph.Hourglass
+}
 
 @Composable
-fun SaatApp(controller: SaatController) {
+fun SaatApp(controller: SaatController, platform: PlatformActions) {
     val settings by controller.settings.collectAsState()
-    SaatTheme(settings) {
-        val c = LocalSaat.current
-        var tab by rememberSaveable { mutableIntStateOf(1) }
-        var editing by mutableStateOfAlarm()
-        var showSettings by rememberSaveable { mutableStateOf(false) }
-
-        Column(
-            Modifier.fillMaxSize().background(c.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 24.dp)
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt(navItems[tab].label, Type.title, c.text, Modifier.weight(1f))
-                RoundIconButton(Glyph.Settings, "Ayarlar") { showSettings = true }
-                if (tab == 1) {
-                    Spacer(Modifier.width(12.dp))
-                    RoundIconButton(Glyph.Plus, "Alarm ekle") { editing = Alarm(hour = 7, minute = 0) }
-                }
+    CompositionLocalProvider(LocalPlatform provides platform) {
+        SaatTheme(settings) {
+            if (!settings.onboardingDone) {
+                Onboarding(onDone = { controller.updateSettings { it.copy(onboardingDone = true) } })
+                return@SaatTheme
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (tab) {
-                    0 -> StopwatchScreen(controller)
-                    1 -> AlarmScreen(controller, onEdit = { editing = it })
-                    else -> TimerScreen(controller)
-                }
-            }
-            BottomNav(navItems, tab, { tab = it }, Modifier.padding(vertical = 16.dp))
+            MainScaffold(controller)
         }
-
-        editing?.let { alarm ->
-            AlarmEditor(
-                initial = alarm,
-                onDismiss = { editing = null },
-                onSave = { controller.save(it); editing = null },
-                onDelete = { controller.delete(alarm.id); editing = null },
-            )
-        }
-        if (showSettings) SettingsDialog(controller) { showSettings = false }
     }
 }
 
 @Composable
-private fun mutableStateOfAlarm() = rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf<Alarm?>(null) }
+private fun MainScaffold(controller: SaatController) {
+    val c = LocalSaat.current
+    val settings by controller.settings.collectAsState()
+    var selected by rememberSaveable { mutableStateOf(settings.startTab) }
+    // Seçili sekme ayarlardan gizlendiyse ilk görünen sekmeye geç.
+    val tab = if (selected in settings.tabs) selected else settings.tabs.first()
+    var editing by rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf<Alarm?>(null) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var addingCity by rememberSaveable { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        Column(
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 24.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt(tab.title, Type.title, c.text, Modifier.weight(1f))
+                RoundIconButton(Glyph.Settings, "Ayarlar") { showSettings = true }
+                when (tab) {
+                    Tab.ALARM -> {
+                        Spacer(Modifier.width(12.dp))
+                        RoundIconButton(Glyph.Plus, "Alarm ekle") { editing = Alarm(hour = 7, minute = 0) }
+                    }
+                    Tab.WORLD -> {
+                        Spacer(Modifier.width(12.dp))
+                        RoundIconButton(Glyph.Plus, "Şehir ekle") { addingCity = true }
+                    }
+                    else -> {}
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (tab) {
+                    Tab.WORLD -> WorldClockScreen(controller)
+                    Tab.STOPWATCH -> StopwatchScreen(controller)
+                    Tab.ALARM -> AlarmScreen(controller, onEdit = { editing = it })
+                    Tab.TIMER -> TimerScreen(controller)
+                }
+                UndoBar(controller, Modifier.align(Alignment.BottomCenter))
+            }
+            if (settings.tabs.size > 1) {
+                BottomNav(
+                    items = settings.tabs.map { NavItem(it.glyph(), it.title) },
+                    selected = settings.tabs.indexOf(tab),
+                    showLabels = settings.showTabLabels,
+                    onSelect = { selected = settings.tabs[it] },
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+            } else {
+                Spacer(Modifier.padding(8.dp))
+            }
+        }
+    }
+
+    editing?.let { alarm ->
+        AlarmEditor(
+            initial = alarm,
+            onDismiss = { editing = null },
+            onSave = { controller.save(it); editing = null },
+            onDelete = { controller.delete(alarm.id); editing = null },
+        )
+    }
+    if (addingCity) CityPicker(onPick = { controller.addCity(it); addingCity = false }, onDismiss = { addingCity = false })
+    if (showSettings) SettingsDialog(controller) { showSettings = false }
+}
+
+/** Silinen alarm için birkaç saniyelik "Geri al" çubuğu. */
+@Composable
+private fun UndoBar(controller: SaatController, modifier: Modifier) {
+    val c = LocalSaat.current
+    val deleted by controller.lastDeleted.collectAsState()
+    LaunchedEffect(deleted) {
+        if (deleted != null) { delay(5_000); controller.clearUndo() }
+    }
+    AnimatedVisibility(deleted != null, modifier, enter = fadeIn(), exit = fadeOut()) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                .clip(RoundedCornerShape(16.dp)).background(c.surfaceHigh)
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Txt("Alarm silindi", Type.body, c.text, Modifier.weight(1f))
+            Txt(
+                "Geri al", Type.body.copy(fontWeight = FontWeight.SemiBold), c.accent,
+                Modifier.clip(RoundedCornerShape(8.dp)).clickable { controller.undoDelete() }.padding(6.dp),
+            )
+        }
+    }
+}

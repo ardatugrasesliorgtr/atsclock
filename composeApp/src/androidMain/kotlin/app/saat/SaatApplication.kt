@@ -53,6 +53,9 @@ class AndroidFileStore(private val dir: File) : FileStore {
             tmp.delete()
         }
     }
+    override fun readBytes(name: String): ByteArray? = File(dir, name).takeIf { it.exists() }?.readBytes()
+    override fun writeBytes(name: String, bytes: ByteArray) = File(dir, name).writeBytes(bytes)
+    override fun delete(name: String) { File(dir, name).delete() }
 }
 
 class AndroidAlarmScheduler(private val context: Context) : AlarmScheduler {

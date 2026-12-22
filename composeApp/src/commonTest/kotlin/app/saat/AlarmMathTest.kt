@@ -67,11 +67,37 @@ class AlarmMathTest {
         assertNull(c.ringing.value)
     }
 
+    @Test fun deleteAndUndo() {
+        val sched = FakeScheduler()
+        val c = SaatController(MemFiles(), sched, FixedClock(Instant.parse("2026-12-22T07:00:00Z")), { TimeZone.UTC })
+        c.save(Alarm(hour = 9, minute = 0))
+        c.delete(1)
+        assertEquals(0, c.alarms.value.size)
+        assertNull(sched.pending[1])
+        c.undoDelete()
+        assertEquals(1, c.alarms.value.size)
+        assertEquals(Instant.parse("2026-12-22T09:00:00Z").toEpochMilliseconds(), sched.pending[1])
+    }
+
+    @Test fun tabsKeepAtLeastOne() {
+        val c = SaatController(MemFiles(), FakeScheduler())
+        c.setTabVisible(app.saat.core.Tab.WORLD, true)
+        assertEquals(app.saat.core.Tab.WORLD, c.settings.value.tabs.last())
+        c.moveTab(app.saat.core.Tab.WORLD, -3)
+        assertEquals(app.saat.core.Tab.WORLD, c.settings.value.tabs.first())
+        app.saat.core.Tab.entries.forEach { c.setTabVisible(it, false) }
+        assertEquals(1, c.settings.value.tabs.size)
+    }
+
     private class FixedClock(val t: Instant) : Clock { override fun now() = t }
     private class MemFiles : FileStore {
         val m = mutableMapOf<String, String>()
         override fun read(name: String) = m[name]
         override fun write(name: String, text: String) { m[name] = text }
+        val b = mutableMapOf<String, ByteArray>()
+        override fun readBytes(name: String) = b[name]
+        override fun writeBytes(name: String, bytes: ByteArray) { b[name] = bytes }
+        override fun delete(name: String) { m.remove(name); b.remove(name) }
     }
     private class FakeScheduler : AlarmScheduler {
         val pending = mutableMapOf<Int, Long>()

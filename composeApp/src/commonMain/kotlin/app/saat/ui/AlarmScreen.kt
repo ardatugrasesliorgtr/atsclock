@@ -2,6 +2,7 @@ package app.saat.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TimePicker
@@ -73,28 +77,37 @@ fun AlarmScreen(controller: SaatController, onEdit: (Alarm) -> Unit) {
         }
         return
     }
-
     val next = alarms.filter { it.enabled }.minOfOrNull { controller.nextTrigger(it) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Txt(
-                if (next != null) "Sonraki alarm ${Format.remaining(next - now)}" else "Tüm alarmlar kapalı",
+                (if (next != null) "Sonraki alarm ${Format.remaining(next - now)}" else "Tüm alarmlar kapalı") +
+                    "\nSilmek için kaydır ya da basılı tut",
                 Type.small, c.muted, Modifier.padding(bottom = 8.dp),
             )
         }
         items(alarms, key = { it.id }) { alarm ->
-            AlarmRow(alarm, onClick = { onEdit(alarm) }, onToggle = { controller.setEnabled(alarm.id, it) })
+            SwipeToDelete(onDelete = { controller.delete(alarm.id) }) {
+                AlarmRow(
+                    alarm,
+                    onClick = { onEdit(alarm) },
+                    onLongClick = { controller.delete(alarm.id) },
+                    onToggle = { controller.setEnabled(alarm.id, it) },
+                )
+            }
             Divider()
         }
     }
 }
 
 @Composable
-private fun AlarmRow(alarm: Alarm, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmRow(alarm: Alarm, onClick: () -> Unit, onLongClick: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = LocalSaat.current
     val subtitle = listOf(alarm.label, Format.days(alarm.days)).filter { it.isNotBlank() }.joinToString(" • ")
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 22.dp),
+        Modifier.fillMaxWidth().background(c.background)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Sil")
+            .padding(vertical = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -103,6 +116,31 @@ private fun AlarmRow(alarm: Alarm, onClick: () -> Unit, onToggle: (Boolean) -> U
         }
         SaatSwitch(alarm.enabled, onToggle)
     }
+}
+
+/** Sola ya da sağa kaydırınca silen sarmalayıcı. Alarm ve şehir listelerinde kullanılır. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val c = LocalSaat.current
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+        if (value != SwipeToDismissBoxValue.Settled) onDelete()
+        value != SwipeToDismissBoxValue.Settled
+    })
+    SwipeToDismissBox(
+        state = state,
+        backgroundContent = {
+            val toStart = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            Row(
+                Modifier.fillMaxSize().background(c.surfaceHigh).padding(horizontal = 24.dp),
+                horizontalArrangement = if (toStart) Arrangement.End else Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Glyph.Trash, c.accent, size = 24.dp)
+                Txt("Sil", Type.body, c.accent, Modifier.padding(start = 8.dp))
+            }
+        },
+    ) { content() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
