@@ -81,6 +81,15 @@ class DesktopScheduler(scope: CoroutineScope) : AlarmScheduler {
 /** Linux'ta izin sistemi yok; resim için masaüstünün dosya seçicisi açılır. */
 class DesktopPlatform : PlatformActions {
     override val refreshTick: StateFlow<Int> = MutableStateFlow(0)
+    override fun openUrl(url: String) {
+        runCatching {
+            val d = java.awt.Desktop.getDesktop()
+            if (url.startsWith("mailto:")) d.mail(java.net.URI(url)) else d.browse(java.net.URI(url))
+        }.onFailure {
+            // Masaüstü API'si yoksa (bazı Linux masaüstleri) xdg-open dene.
+            runCatching { ProcessBuilder("xdg-open", url).start() }
+        }
+    }
     override fun pickImage(onResult: (ByteArray?) -> Unit) {
         val dialog = FileDialog(null as Frame?, t("Arka plan resmi seç"), FileDialog.LOAD).apply {
             setFilenameFilter { _, name -> name.lowercase().substringAfterLast('.') in setOf("png", "jpg", "jpeg", "webp") }

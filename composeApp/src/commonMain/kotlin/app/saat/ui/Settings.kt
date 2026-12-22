@@ -63,6 +63,9 @@ import app.saat.core.Tab
 import app.saat.core.ThemeMode
 import app.saat.core.MONO_ACCENT
 import app.saat.core.Language
+import app.saat.core.TimeStyle
+import app.saat.core.systemRegion
+import app.saat.core.Format
 import app.saat.core.I18n
 import app.saat.core.t
 import app.saat.core.widgetStyle
@@ -74,7 +77,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 internal enum class Page(val title: String) {
     HOME("Ayarlar"), THEME("Tema ve renk"), NAV("Alt menü"), SOUND("Ses ve titreşim"),
     SNOOZE("Erteleme ve susma"), RING("Çalma ekranı"), PERMISSIONS("İzinler"), ABOUT("Hakkında"),
-    WIDGETS("Widget'lar"), LANGUAGE("Dil"),
+    WIDGETS("Uygulamacıklar"), LANGUAGE("Dil"), LOCALE("Yerel ayarlar"),
 }
 
 private val themeNames = mapOf(
@@ -125,6 +128,7 @@ fun SettingsDialog(controller: SaatController, onDismiss: () -> Unit) {
                             Page.ABOUT -> AboutPage()
                             Page.WIDGETS -> WidgetPage(controller)
                             Page.LANGUAGE -> LanguagePage(controller)
+                            Page.LOCALE -> LocalePage(controller)
                         }
                         Spacer(Modifier.height(32.dp))
                     }
@@ -145,8 +149,9 @@ internal fun Home(controller: SaatController, onOpen: (Page) -> Unit, onDismiss:
     Group("Görünüm") {
         MenuRow(Glyph.Palette, "Tema ve renk", value = themeNames[s.theme], swatch = s.accent) { onOpen(Page.THEME) }
         MenuRow(Glyph.Menu, "Alt menü", value = t("{0} sekme", s.tabs.size)) { onOpen(Page.NAV) }
-        if (LocalPlatform.current.hasWidgets) MenuRow(Glyph.Widgets, "Widget'lar") { onOpen(Page.WIDGETS) }
+        if (LocalPlatform.current.hasWidgets) MenuRow(Glyph.Widgets, "Uygulamacıklar") { onOpen(Page.WIDGETS) }
         MenuRow(Glyph.Language, "Dil", value = s.language.label) { onOpen(Page.LANGUAGE) }
+        MenuRow(Glyph.Region, "Yerel ayarlar", value = Format.time(6, 56)) { onOpen(Page.LOCALE) }
     }
     Group("Alarm") {
         MenuRow(Glyph.Bell, "Ses ve titreşim", value = s.ringtoneName ?: "Varsayılan") { onOpen(Page.SOUND) }
@@ -284,7 +289,7 @@ internal fun WidgetPage(controller: SaatController) = Inset {
     var picking by remember { mutableStateOf<String?>(null) }
     val st = widgetStyle(s, c.isDark)
 
-    Txt("Ana ekrandaki tüm Saat widget'larına uygulanır.", Type.small, c.muted, Modifier.padding(top = 8.dp, bottom = 14.dp))
+    Txt("Ana ekrandaki tüm Saat uygulamacıklarına uygulanır.", Type.small, c.muted, Modifier.padding(top = 8.dp, bottom = 14.dp))
     WidgetPreview(st)
 
     Label(t("Saydamlık  •  %{0}", 100 - s.widgetOpacity))
@@ -351,7 +356,7 @@ private fun ColorRow(title: String, value: Long, autoLabel: String, shown: Long,
     }
 }
 
-/** Duvar kâğıdı üzerinde "Saat ve sonraki alarm" widget'ının canlı önizlemesi. */
+/** Duvar kâğıdı üzerinde "Saat ve sonraki alarm" uygulamacığının canlı önizlemesi. */
 @Composable
 private fun WidgetPreview(st: app.saat.core.WidgetStyle) {
     val wall = RoundedCornerShape(Radius.card)
@@ -365,7 +370,7 @@ private fun WidgetPreview(st: app.saat.core.WidgetStyle) {
         Box(Modifier.fillMaxWidth().clip(shape)) {
             Box(Modifier.matchParentSize().background(Color(st.bg).copy(alpha = st.alpha / 255f)))
             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Txt("12:45", TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Light), Color(st.text))
+                Txt(Format.time(12, 45), TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Light), Color(st.text))
                 Txt(t("22 Aralık Salı"), Type.small.copy(fontSize = 15.sp), Color(st.muted))
                 Row(
                     Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp))
@@ -374,11 +379,50 @@ private fun WidgetPreview(st: app.saat.core.WidgetStyle) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Glyph.Alarm, Color(st.accent), size = 16.dp)
-                    Txt(t("Çar 06:56 · Uyan"), Type.small, Color(st.text), Modifier.padding(start = 6.dp))
+                    Txt(Format.dayTime(kotlinx.datetime.LocalDateTime(2026, 12, 23, 6, 56)) + " · " + t("Uyan"), Type.small, Color(st.text), Modifier.padding(start = 6.dp))
                 }
             }
         }
     }
+}
+
+// ---------------------------------------------------------------- Yerel ayarlar
+
+@Composable
+internal fun LocalePage(controller: SaatController) = Inset {
+    val c = LocalSaat.current
+    val s by controller.settings.collectAsState()
+    val region = remember { systemRegion() }
+    Label("Saat yazımı")
+    val shape = RoundedCornerShape(Radius.large)
+    Column(Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.outline, shape).padding(4.dp)) {
+        listOf(
+            TimeStyle.AUTO to t("Bölgeye göre ({0})", region.ifBlank { "?" }),
+            TimeStyle.TURKEY to t("Türkiye"),
+            TimeStyle.UNIVERSAL to t("Evrensel"),
+        ).forEach { (style, name) ->
+            val sel = style == s.timeStyle
+            val sep = I18n.separatorFor(style, region)
+            Row(
+                Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(Radius.medium + 2.dp))
+                    .clickable(role = Role.RadioButton) { controller.updateSettings { it.copy(timeStyle = style) } }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(name, Type.body, c.text, Modifier.weight(1f), translate = false)
+                Txt("06${sep}56", Type.body.copy(fontWeight = FontWeight.SemiBold), c.muted, Modifier.padding(end = 14.dp), translate = false)
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).background(if (sel) c.accent else Color.Transparent)
+                        .border(2.dp, if (sel) c.accent else c.muted, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { if (sel) Icon(Glyph.Check, c.onAccent, size = 14.dp) }
+            }
+        }
+    }
+    Txt(
+        "Türkiye'de saat ile dakika nokta ile ayrılır (06.56). Uygulamanın her yerinde ve uygulamacıklarda geçerlidir. Kronometre ve zamanlayıcı gibi süreler iki nokta ile gösterilir.",
+        Type.small, c.muted, Modifier.padding(top = 12.dp),
+    )
 }
 
 // ---------------------------------------------------------------- Dil
@@ -637,6 +681,39 @@ internal fun AboutPage() = Inset {
             }
         }
     }
+
+    Label("İletişim")
+    val platform = LocalPlatform.current
+    val box = RoundedCornerShape(Radius.large)
+    Column(Modifier.fillMaxWidth().clip(box).background(c.surface).border(1.dp, c.outline, box).padding(4.dp)) {
+        listOf(
+            Triple(Glyph.Mail, "E-posta", "ardatugrasesli@proton.me") to "mailto:ardatugrasesli@proton.me",
+            Triple(Glyph.Code, "Kaynak kodu", "github.com/ardatugrasesliorgtr/atsclock") to "https://github.com/ardatugrasesliorgtr/atsclock",
+            Triple(Glyph.Globe, "Web sitesi", "ardatugrasesli.org.tr/apps/clock") to "https://ardatugrasesli.org.tr/apps/clock",
+        ).forEach { (row, url) ->
+            val (g, title, shown) = row
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.medium + 2.dp))
+                    .clickable(role = Role.Button) { platform.openUrl(url) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(Radius.small + 1.dp)).background(c.container), contentAlignment = Alignment.Center) {
+                    Icon(g, c.onContainer, size = 21.dp)
+                }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Txt(title, Type.body, c.text)
+                    Txt(shown, Type.small, c.muted, translate = false)
+                }
+                Icon(Glyph.Link, c.muted, size = 18.dp)
+            }
+        }
+    }
+
+    Txt(
+        t("❤️ ile {0} tarafından yapıldı", "Arda Tuğra SESLİ"),
+        Type.body, c.muted, Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), center = true, translate = false,
+    )
 }
 
 @Composable
@@ -654,4 +731,4 @@ private fun BackgroundSwatch(selected: Boolean, brush: Brush, description: Strin
 private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
     ChoiceGroup(options, selected, onSelect)
 
-const val APP_VERSION = "0.8.0"
+const val APP_VERSION = "0.9.0"

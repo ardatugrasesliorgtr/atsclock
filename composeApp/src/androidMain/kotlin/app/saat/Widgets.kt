@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.widget.RemoteViews
 import app.saat.core.Format
 import app.saat.core.t
+import app.saat.core.I18n
 import app.saat.core.widgetStyle
 import app.saat.core.ThemeMode
 import kotlinx.datetime.Instant
@@ -73,6 +74,13 @@ object Widgets {
             PendingIntent.FLAG_UPDATE_CURRENT or SaatApplication.immutableFlag(),
         )
 
+        // Saat yazımı: Türkiye "06.56", evrensel "06:56".
+        val sep = I18n.timeSeparator
+        fun RemoteViews.clockFormat() {
+            setCharSequence(R.id.time, "setFormat24Hour", "HH${sep}mm")
+            setCharSequence(R.id.time, "setFormat12Hour", "h${sep}mm")
+        }
+
         /** Zemin: beyaz şekli istenen renge boya, saydamlığı uygula. */
         fun RemoteViews.background() {
             setInt(R.id.bg, "setColorFilter", (st.bg or 0xFF000000).toInt())
@@ -85,6 +93,7 @@ object Widgets {
             v.background()
             v.setInt(R.id.alarm_row, "setBackgroundResource", chip)
             v.setTextColor(R.id.time, text)
+            v.clockFormat()
             v.setTextColor(R.id.date, muted)
             v.setTextColor(R.id.alarm_text, text)
             v.setInt(R.id.alarm_icon, "setColorFilter", st.accent.toInt())
@@ -101,6 +110,7 @@ object Widgets {
             val v = RemoteViews(context.packageName, R.layout.widget_digital)
             v.background()
             v.setTextColor(R.id.time, text)
+            v.clockFormat()
             v.setTextColor(R.id.date, muted)
             manager.updateAppWidget(id, v)
         }

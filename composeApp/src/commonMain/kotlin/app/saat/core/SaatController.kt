@@ -27,7 +27,7 @@ class SaatController(
     private val _settings = MutableStateFlow(migrate(load<AppSettings>(SETTINGS_FILE) ?: AppSettings()))
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
-    init { I18n.language = _settings.value.language }
+    init { I18n.apply(_settings.value) }
 
     private val _ringing = MutableStateFlow<RingInfo?>(null)
     val ringing: StateFlow<RingInfo?> = _ringing.asStateFlow()
@@ -162,7 +162,7 @@ class SaatController(
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         _settings.update(transform)
-        I18n.language = _settings.value.language
+        I18n.apply(_settings.value)
         files.write(SETTINGS_FILE, json.encodeToString(AppSettings.serializer(), _settings.value))
     }
 

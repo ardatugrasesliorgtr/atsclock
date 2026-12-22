@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
  */
 enum class Glyph {
     Stopwatch, Alarm, Hourglass, Globe, Plus, Settings, Close, Check, Up, Down, Trash,
-    Drag, ChevronRight, ChevronLeft, Palette, Menu, Bell, Image, Shield, Info, Code, Offline, Refresh, Edit, Widgets, Language,
+    Drag, ChevronRight, ChevronLeft, Palette, Menu, Bell, Image, Shield, Info, Code, Offline, Refresh, Edit, Widgets, Language, Mail, Link, Region,
 }
 
 @Composable
@@ -111,6 +111,21 @@ fun Icon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 2
                 moveTo(12f, 3f); lineTo(19.5f, 6f); lineTo(19.5f, 11.5f); cubicTo(19.5f, 16f, 16f, 19.5f, 12f, 21f)
                 cubicTo(8f, 19.5f, 4.5f, 16f, 4.5f, 11.5f); lineTo(4.5f, 6f); close()
             }, color, style = stroke)
+            Glyph.Mail -> {
+                drawRoundRect(color, p(3f, 5.5f), androidx.compose.ui.geometry.Size(18f * u, 13f * u), androidx.compose.ui.geometry.CornerRadius(2.5f * u), style = stroke)
+                drawPath(path(u) { moveTo(3.8f, 7f); lineTo(12f, 13f); lineTo(20.2f, 7f) }, color, style = stroke)
+            }
+            Glyph.Link -> {
+                // Dışarı açılan bağlantı: kutu + köşeden çıkan ok.
+                drawPath(path(u) { moveTo(11f, 5f); lineTo(5f, 5f); lineTo(5f, 19f); lineTo(19f, 19f); lineTo(19f, 13f) }, color, style = stroke)
+                line(13f, 11f, 20f, 4f)
+                drawPath(path(u) { moveTo(14.5f, 4f); lineTo(20f, 4f); lineTo(20f, 9.5f) }, color, style = stroke)
+            }
+            Glyph.Region -> {
+                // Saat kadranı ve yanında nokta/iki nokta: saat yazım biçimi.
+                drawCircle(color, 8.5f * u, p(12f, 12f), style = stroke)
+                line(12f, 12f, 12f, 7.5f); line(12f, 12f, 15.5f, 12f)
+            }
             Glyph.Info -> { drawCircle(color, 9f * u, p(12f, 12f), style = stroke); line(12f, 11f, 12f, 16.5f); drawCircle(color, 1.2f * u, p(12f, 7.8f)) }
             Glyph.Code -> {
                 drawPath(path(u) { moveTo(8.5f, 7f); lineTo(3.5f, 12f); lineTo(8.5f, 17f) }, color, style = stroke)

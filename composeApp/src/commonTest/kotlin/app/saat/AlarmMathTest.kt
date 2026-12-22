@@ -4,6 +4,7 @@ import app.saat.core.Alarm
 import app.saat.core.AppSettings
 import app.saat.core.MONO_ACCENT
 import app.saat.core.I18n
+import app.saat.core.TimeStyle
 import app.saat.core.Language
 import app.saat.core.t
 import app.saat.core.AlarmMath
@@ -21,6 +22,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class AlarmMathTest {
+    init { I18n.timeSeparator = ':' }
+
     // 2026-12-22 bir Salı.
     private val tue0700 = LocalDateTime(2026, 12, 22, 7, 0)
 
@@ -153,6 +156,23 @@ class AlarmMathTest {
             assertEquals("Okul", t("Okul"))
         } finally {
             I18n.language = Language.TR
+        }
+    }
+
+    @Test
+    fun timeSeparatorFollowsRegionSetting() {
+        try {
+            assertEquals('.', I18n.separatorFor(TimeStyle.AUTO, "TR"))
+            assertEquals(':', I18n.separatorFor(TimeStyle.AUTO, "US"))
+            assertEquals('.', I18n.separatorFor(TimeStyle.TURKEY, "US"))
+            assertEquals(':', I18n.separatorFor(TimeStyle.UNIVERSAL, "TR"))
+            I18n.timeSeparator = '.'
+            assertEquals("06.56", Format.time(6, 56))
+            assertEquals("23 Ara Çar 06.56", Format.dateTime(LocalDateTime(2026, 12, 23, 6, 56)))
+            // Süreler her zaman iki nokta kullanır.
+            assertEquals("04:59", Format.countdown(299_000))
+        } finally {
+            I18n.timeSeparator = ':'
         }
     }
 }

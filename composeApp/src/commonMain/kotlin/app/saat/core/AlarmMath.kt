@@ -48,7 +48,8 @@ object Format {
     val dayLetters: List<String> get() = lettersByLang.getValue(I18n.language)
 
     fun two(n: Int) = n.toString().padStart(2, '0')
-    fun time(hour: Int, minute: Int) = "${two(hour)}:${two(minute)}"
+    /** Günün saati: bölge ayarına göre "06.56" ya da "06:56". Süreler (kronometre, zamanlayıcı) hep ":" kullanır. */
+    fun time(hour: Int, minute: Int) = "${two(hour)}${I18n.timeSeparator}${two(minute)}"
 
     fun days(days: Set<Int>): String = when {
         days.isEmpty() -> t("Bir kez")

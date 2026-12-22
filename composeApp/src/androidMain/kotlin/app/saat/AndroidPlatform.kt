@@ -217,6 +217,12 @@ class AndroidPlatform(
     override val canPickRingtone: Boolean get() = true
     override val hasWidgets: Boolean get() = true
 
+    override fun openUrl(url: String) {
+        val uri = Uri.parse(url)
+        val intent = if (url.startsWith("mailto:")) Intent(Intent.ACTION_SENDTO, uri) else Intent(Intent.ACTION_VIEW, uri)
+        runCatching { activity.startActivity(intent) }
+    }
+
     override fun pickRingtone(current: String?, onResult: (uri: String?, name: String?) -> Unit) {
         ringtoneCallback = onResult
         val existing = current?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI

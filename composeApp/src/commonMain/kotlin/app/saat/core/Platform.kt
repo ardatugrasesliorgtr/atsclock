@@ -40,6 +40,8 @@ interface PlatformActions {
     val canPickRingtone: Boolean get() = false
     /** Ana ekran widget'ları var mı (yalnızca Android). */
     val hasWidgets: Boolean get() = false
+    /** Bağlantıyı tarayıcıda ya da e-posta uygulamasında aç ("mailto:" destekli). Uygulamanın kendisi internete çıkmaz. */
+    fun openUrl(url: String) {}
     /** Zil sesi seçtirir. Sonuç: (uri, ad); uri null ise "varsayılan" seçilmiştir. Vazgeçilirse çağrılmaz. */
     fun pickRingtone(current: String?, onResult: (uri: String?, name: String?) -> Unit) {}
 }

@@ -14,6 +14,20 @@ enum class Language(val label: String) {
 object I18n {
     /** Compose durumu: değişince ekranlar kendiliğinden yeniden çizilir. */
     var language by mutableStateOf(Language.TR)
+
+    /** Saat ile dakika arasındaki işaret: "." (Türkiye) ya da ":" (evrensel). */
+    var timeSeparator by mutableStateOf(':')
+
+    fun apply(s: AppSettings, region: String = systemRegion()) {
+        language = s.language
+        timeSeparator = separatorFor(s.timeStyle, region)
+    }
+
+    fun separatorFor(style: TimeStyle, region: String): Char = when (style) {
+        TimeStyle.TURKEY -> '.'
+        TimeStyle.UNIVERSAL -> ':'
+        TimeStyle.AUTO -> if (region.equals("TR", ignoreCase = true)) '.' else ':'
+    }
 }
 
 /**

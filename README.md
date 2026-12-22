@@ -36,8 +36,16 @@ Yerelde (JDK 17+ ve Android SDK ile):
 ## Bilinen sınırlamalar
 
 - Linux'ta alarm yalnızca uygulama açıkken çalar.
-- Arayüz şimdilik yalnızca Türkçe.
+- Fransızca, İspanyolca ve Almanca çeviriler henüz ana dili bu diller olan biri tarafından gözden geçirilmedi.
+
+## Geliştirici
+
+❤️ ile Arda Tuğra SESLİ tarafından yapıldı.
+
+- E-posta: ardatugrasesli@proton.me
+- Kaynak kodu: https://github.com/ardatugrasesliorgtr/atsclock
+- Web sitesi: https://ardatugrasesli.org.tr/apps/clock
 
 ## Lisans
 
-GPL-3.0-or-later
+GPL-3.0-or-later © 2026 Arda Tuğra SESLİ

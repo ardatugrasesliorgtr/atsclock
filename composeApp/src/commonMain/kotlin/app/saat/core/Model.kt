@@ -23,6 +23,13 @@ data class Alarm(
 @Serializable
 enum class ThemeMode { SYSTEM, DARK, AMOLED, LIGHT }
 
+/**
+ * Saat yazımı. Türkiye'de saat ile dakika nokta ile ayrılır (06.56), evrensel yazım iki noktadır (06:56).
+ * AUTO: cihazın bölgesine göre.
+ */
+@Serializable
+enum class TimeStyle { AUTO, TURKEY, UNIVERSAL }
+
 /** Vurgu rengi olarak "siyah-beyaz": koyu temada beyaz, açık temada siyah. */
 const val MONO_ACCENT: Long = 0L
 
@@ -65,6 +72,7 @@ data class AppSettings(
     val widgetOpacity: Int = 95,
     val widgetText: Long = 0L,
     val language: Language = Language.TR,
+    val timeStyle: TimeStyle = TimeStyle.AUTO,
     /** Ayar dosyası sürümü; [SaatController.migrate] kullanır. */
     val schema: Int = 0,
 )
