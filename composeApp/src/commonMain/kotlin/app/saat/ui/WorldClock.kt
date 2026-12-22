@@ -116,7 +116,7 @@ fun CityPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) allZones else allZones.filter { q in it.lowercase().replace('_', ' ') }
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) { Proportional {
         Column(
             Modifier.fillMaxSize().background(c.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp)
@@ -149,5 +149,5 @@ fun CityPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                 }
             }
         }
-    }
+    } }
 }

@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
@@ -68,58 +72,92 @@ internal val AlarmSaver = Saver<Alarm?, String>(
 )
 
 @Composable
-fun AlarmScreen(controller: SaatController, onEdit: (Alarm) -> Unit) {
+fun AlarmScreen(controller: SaatController, listState: LazyListState, onEdit: (Alarm) -> Unit) {
     val c = LocalSaat.current
     val alarms by controller.alarms.collectAsState()
 
-    // "Sonraki alarm" satırı dakikada bir tazelensin.
+    // Başlıktaki geri sayım dakikada bir tazelensin.
     var now by remember { mutableLongStateOf(controller.now()) }
     LaunchedEffect(Unit) { while (true) { delay(15_000); now = controller.now() } }
 
     if (alarms.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Txt("Alarm yok. + ile ekle.", Type.body, c.muted)
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(Glyph.Alarm, c.disabled, size = 56.dp)
+            Spacer(Modifier.height(16.dp))
+            Txt("Henüz alarm yok", Type.body.copy(fontSize = 20.sp), c.text)
+            Txt("Eklemek için + düğmesine dokun", Type.body, c.muted)
         }
         return
     }
-    val next = alarms.filter { it.enabled }.minOfOrNull { controller.nextTrigger(it) }
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
+
+    val next = alarms.filter { it.enabled }.minByOrNull { controller.nextTrigger(it) }
+    val nextAt = next?.let { controller.nextTrigger(it) }
+    LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "hero") { AlarmHero(nextAt, now) }
+        items(alarms, key = { it.id }) { alarm ->
+            Box(Modifier.animateItem()) {
+                SwipeToDelete(onDelete = { controller.delete(alarm.id) }) {
+                    AlarmCard(
+                        alarm,
+                        onClick = { onEdit(alarm) },
+                        onDelete = { controller.delete(alarm.id) },
+                        onToggle = { controller.setEnabled(alarm.id, it) },
+                    )
+                }
+            }
+        }
+        item(key = "hint") {
             Txt(
-                (if (next != null) "Sonraki alarm ${Format.remaining(next - now)}" else "Tüm alarmlar kapalı") +
-                    "\nSeçenekler için basılı tut, silmek için kaydır",
-                Type.small, c.muted, Modifier.padding(bottom = 8.dp),
+                "Seçenekler için basılı tut, silmek için kaydır",
+                Type.small, c.disabled, Modifier.fillMaxWidth().padding(vertical = 12.dp), center = true,
             )
         }
-        items(alarms, key = { it.id }) { alarm ->
-            SwipeToDelete(onDelete = { controller.delete(alarm.id) }) {
-                AlarmRow(
-                    alarm,
-                    onClick = { onEdit(alarm) },
-                    onDelete = { controller.delete(alarm.id) },
-                    onToggle = { controller.setEnabled(alarm.id, it) },
-                )
-            }
-            Divider()
+    }
+}
+
+/** Örnekteki gibi ekranın üst kısmını kaplayan büyük "… içinde alarm" başlığı. */
+@Composable
+private fun AlarmHero(nextAt: Long?, now: Long) {
+    val c = LocalSaat.current
+    Column(
+        Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (nextAt == null) {
+            Txt("Tüm alarmlar kapalı", Type.title.copy(fontSize = 30.sp), c.text, center = true)
+        } else {
+            Txt(
+                Format.remainingLong(nextAt - now) + " alarm",
+                Type.title.copy(fontSize = 32.sp, lineHeight = 40.sp), c.text,
+                Modifier.padding(horizontal = 8.dp), center = true,
+            )
+            Spacer(Modifier.height(10.dp))
+            val local = Instant.fromEpochMilliseconds(nextAt).toLocalDateTime(TimeZone.currentSystemDefault())
+            Txt(Format.dateTime(local), Type.body, c.accent, center = true)
         }
     }
 }
 
 @Composable
-private fun AlarmRow(alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = LocalSaat.current
     var menu by remember { mutableStateOf(false) }
-    val subtitle = listOf(alarm.label, Format.days(alarm.days)).filter { it.isNotBlank() }.joinToString(" • ")
+    val shape = RoundedCornerShape(28.dp)
     Box {
         Row(
-            Modifier.fillMaxWidth().background(c.background)
+            Modifier.fillMaxWidth().clip(shape).background(c.surface)
                 .combinedClickable(onClick = onClick, onLongClick = { menu = true }, onLongClickLabel = "Seçenekler")
-                .padding(vertical = 22.dp),
+                .padding(horizontal = 24.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Txt(Format.time(alarm.hour, alarm.minute), Type.bigTime, if (alarm.enabled) c.text else c.disabled)
-                Txt(subtitle, Type.body, c.muted)
+                if (alarm.label.isNotBlank()) Txt(alarm.label, Type.small.copy(fontSize = 15.sp), c.muted)
+                Txt(
+                    Format.time(alarm.hour, alarm.minute),
+                    Type.bigTime.copy(fontSize = 56.sp, fontWeight = FontWeight.Medium),
+                    if (alarm.enabled) c.text else c.disabled,
+                )
+                Txt(Format.days(alarm.days), Type.body, if (alarm.enabled) c.accent else c.disabled)
             }
             SaatSwitch(alarm.enabled, onToggle)
         }
@@ -157,7 +195,7 @@ fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
         backgroundContent = {
             val toStart = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
             Row(
-                Modifier.fillMaxSize().background(c.surfaceHigh).padding(horizontal = 24.dp),
+                Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(c.surfaceHigh).padding(horizontal = 24.dp),
                 horizontalArrangement = if (toStart) Arrangement.End else Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -180,7 +218,7 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
     var vibrate by rememberSaveable { mutableStateOf(initial.vibrate) }
     val platform = LocalPlatform.current
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) { Proportional {
         Column(
             Modifier.fillMaxSize().background(c.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -268,5 +306,5 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
                 PillButton("Alarmı sil", filled = false, onClick = onDelete, modifier = Modifier.width(200.dp))
             }
         }
-    }
+    } }
 }

@@ -17,7 +17,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,32 +77,38 @@ private fun MainScaffold(controller: SaatController) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var addingCity by rememberSaveable { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    val alarmList = rememberLazyListState()
+    val alarmsNow by controller.alarms.collectAsState()
+    // Alarm sekmesinde büyük "… içinde alarm" başlığı var; küçük başlık ancak kaydırınca görünür.
+    val heroGone by remember { derivedStateOf { alarmList.firstVisibleItemIndex > 0 || alarmList.firstVisibleItemScrollOffset > 160 } }
+    val titleAlpha by animateFloatAsState(if (tab != Tab.ALARM || heroGone || alarmsNow.isEmpty()) 1f else 0f)
+
+    SaatBackground {
         Column(
             Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
         ) {
-            Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt(tab.title, Type.title, c.text, Modifier.weight(1f))
-                RoundIconButton(Glyph.Settings, "Ayarlar") { showSettings = true }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt(tab.title, Type.title.copy(fontSize = 34.sp), c.text, Modifier.weight(1f).alpha(titleAlpha))
                 when (tab) {
                     Tab.ALARM -> {
-                        Spacer(Modifier.width(12.dp))
                         RoundIconButton(Glyph.Plus, "Alarm ekle") { editing = Alarm(hour = 7, minute = 0) }
+                        Spacer(Modifier.width(10.dp))
                     }
                     Tab.WORLD -> {
-                        Spacer(Modifier.width(12.dp))
                         RoundIconButton(Glyph.Plus, "Şehir ekle") { addingCity = true }
+                        Spacer(Modifier.width(10.dp))
                     }
                     else -> {}
                 }
+                RoundIconButton(Glyph.Settings, "Ayarlar") { showSettings = true }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     Tab.WORLD -> WorldClockScreen(controller)
                     Tab.STOPWATCH -> StopwatchScreen(controller)
-                    Tab.ALARM -> AlarmScreen(controller, onEdit = { editing = it })
+                    Tab.ALARM -> AlarmScreen(controller, alarmList, onEdit = { editing = it })
                     Tab.TIMER -> TimerScreen(controller)
                 }
                 UndoBar(controller, Modifier.align(Alignment.BottomCenter))
@@ -107,7 +119,7 @@ private fun MainScaffold(controller: SaatController) {
                     selected = settings.tabs.indexOf(tab),
                     showLabels = settings.showTabLabels,
                     onSelect = { selected = settings.tabs[it] },
-                    modifier = Modifier.padding(vertical = 16.dp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
                 )
             } else {
                 Spacer(Modifier.padding(8.dp))

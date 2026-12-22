@@ -54,6 +54,9 @@ class AlarmMathTest {
         assertEquals("1 dk sonra", Format.remaining(10_000))
         assertEquals("01:05.20", Format.stopwatch(65_200))
         assertEquals("05:00", Format.countdown(300_000))
+        assertEquals("18 saat 49 dakika içinde", Format.remainingLong((18 * 60 + 49) * 60_000L))
+        assertEquals("1 gün 2 saat içinde", Format.remainingLong((26 * 60 + 5) * 60_000L))
+        assertEquals("23 Ara Çar 06:56", Format.dateTime(LocalDateTime(2026, 12, 23, 6, 56)))
     }
 
     @Test fun oneShotDisablesAfterFiring() {

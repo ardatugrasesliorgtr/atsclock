@@ -31,12 +31,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun Txt(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) =
-    BasicText(text, modifier, style = style.copy(color = color))
+fun Txt(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, center: Boolean = false) =
+    BasicText(
+        text, modifier,
+        style = style.copy(color = color, textAlign = if (center) TextAlign.Center else style.textAlign),
+    )
 
 /** Ekran görüntüsündeki çerçeveli anahtar. */
 @Composable
@@ -86,6 +91,7 @@ fun PillButton(text: String, filled: Boolean, onClick: () -> Unit, modifier: Mod
 
 data class NavItem(val glyph: Glyph, val label: String)
 
+/** Ortada duran kompakt hap biçimli alt menü. */
 @Composable
 fun BottomNav(
     items: List<NavItem>,
@@ -95,39 +101,58 @@ fun BottomNav(
     modifier: Modifier = Modifier,
 ) {
     val c = LocalSaat.current
-    Row(
-        modifier.fillMaxWidth().height(if (showLabels) 88.dp else 76.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(c.surface)
-            .border(1.dp, c.outline, RoundedCornerShape(22.dp))
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEachIndexed { i, item ->
-            val sel = i == selected
-            val bg by animateColorAsState(if (sel) c.surfaceHigh else Color.Transparent)
-            Column(
-                Modifier.clip(RoundedCornerShape(16.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Tab,
-                    ) { onSelect(i) }
-                    .semantics { contentDescription = item.label }
-                    .padding(horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    Modifier.width(if (items.size > 3) 64.dp else 76.dp).height(if (showLabels) 40.dp else 50.dp)
-                        .clip(CircleShape).background(bg),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(item.glyph, if (sel) c.accent else c.muted, size = 26.dp) }
-                if (showLabels) {
-                    Txt(item.label, TextStyle(fontSize = 12.sp), if (sel) c.text else c.muted, Modifier.padding(top = 4.dp))
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.clip(CircleShape)
+                .background(c.surface.copy(alpha = 0.92f))
+                .border(1.dp, c.outline, CircleShape)
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { i, item ->
+                val sel = i == selected
+                val bg by animateColorAsState(if (sel) c.surfaceHigh else Color.Transparent)
+                Column(
+                    Modifier.width(if (showLabels) 78.dp else 66.dp).height(if (showLabels) 64.dp else 54.dp)
+                        .clip(CircleShape).background(bg)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                        ) { onSelect(i) }
+                        .semantics { contentDescription = item.label },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(item.glyph, if (sel) c.accent else c.muted, size = 26.dp)
+                    if (showLabels) {
+                        Txt(item.label.substringBefore(' '), TextStyle(fontSize = 11.sp), if (sel) c.text else c.muted, Modifier.padding(top = 2.dp))
+                    }
                 }
             }
         }
+    }
+}
+
+/** Örnekteki gibi büyük yuvarlak eylem düğmesi (Başlat, Tur, Durdur…). */
+@Composable
+fun BigRoundButton(text: String, filled: Boolean, onClick: () -> Unit, enabled: Boolean = true, size: Dp = 104.dp) {
+    val c = LocalSaat.current
+    val bg = when {
+        !enabled -> c.surface
+        filled -> c.accent
+        else -> c.surfaceHigh
+    }
+    Box(
+        Modifier.size(size).clip(CircleShape).background(bg)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Txt(
+            text, TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold),
+            when { !enabled -> c.disabled; filled -> c.onAccent; else -> c.text },
+        )
     }
 }
 

@@ -225,6 +225,11 @@ private fun ThemePage(controller: SaatController) = Inset {
     val s by controller.settings.collectAsState()
     Label("Tema")
     Options(themeNames.toList(), s.theme) { m -> controller.updateSettings { it.copy(theme = m) } }
+    Spacer(Modifier.height(8.dp))
+    SwitchRow(
+        "Arka plan ışıltısı", s.glow, { v -> controller.updateSettings { it.copy(glow = v) } },
+        description = "Vurgu renginde yumuşak bir parıltı",
+    )
     Label("Vurgu rengi")
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AccentChoices.forEach { argb ->
@@ -453,4 +458,4 @@ private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (
     }
 }
 
-const val APP_VERSION = "0.3.0"
+const val APP_VERSION = "0.4.0"

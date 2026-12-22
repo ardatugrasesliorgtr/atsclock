@@ -55,6 +55,8 @@ data class AppSettings(
     val vibrate: Boolean = true,
     /** Ses sıfırdan başlayıp yavaşça yükselir. */
     val gradualVolume: Boolean = true,
+    /** Arka planda vurgu renginde hafif ışıltı. */
+    val glow: Boolean = true,
 )
 
 /** Şu an çalan alarm (ya da zamanlayıcı). */

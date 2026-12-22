@@ -7,7 +7,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -109,6 +119,57 @@ fun SaatTheme(settings: AppSettings, content: @Composable () -> Unit) {
         )
     }
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(LocalSaat provides c, content = content)
+        CompositionLocalProvider(LocalSaat provides c, LocalGlow provides settings.glow) {
+            Proportional(content)
+        }
     }
+}
+
+private val LocalBaseDensity = staticCompositionLocalOf<Density?> { null }
+val LocalGlow = staticCompositionLocalOf { true }
+
+/**
+ * Arayüzü ekran genişliğine göre orantılı ölçekler: 400 dp genişlik referans alınır,
+ * küçük telefonda biraz küçülür, tablette/masaüstünde biraz büyür (0.85x–1.2x).
+ * Kullanıcının sistem yazı boyutu tercihi korunur.
+ */
+@Composable
+fun Proportional(content: @Composable () -> Unit) {
+    val base = LocalBaseDensity.current ?: LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val widthDp = constraints.maxWidth / base.density
+        val factor = if (constraints.hasBoundedWidth) (widthDp / 400f).coerceIn(0.85f, 1.2f) else 1f
+        CompositionLocalProvider(
+            LocalBaseDensity provides base,
+            LocalDensity provides Density(base.density * factor, base.fontScale),
+            content = content,
+        )
+    }
+}
+
+/** Arka plan: düz renk + (açıksa) vurgu renginde yumuşak ışıltı. */
+@Composable
+fun SaatBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val c = LocalSaat.current
+    val glow = LocalGlow.current
+    val strength = if (c.isDark) 0.20f else 0.12f
+    Box(
+        modifier.fillMaxSize().background(c.background).drawBehind {
+            if (!glow) return@drawBehind
+            drawRect(
+                Brush.radialGradient(
+                    listOf(c.accent.copy(alpha = strength), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 0.78f),
+                    radius = size.width * 1.0f,
+                )
+            )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(c.accent.copy(alpha = strength * 0.45f), Color.Transparent),
+                    center = Offset(size.width * 0.85f, 0f),
+                    radius = size.width * 0.8f,
+                )
+            )
+        }
+    ) { content() }
 }

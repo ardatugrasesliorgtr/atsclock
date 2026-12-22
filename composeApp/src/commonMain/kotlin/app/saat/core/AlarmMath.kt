@@ -50,6 +50,26 @@ object Format {
         }
     }
 
+    /** "18 saat 49 dakika" gibi, ana başlık için. */
+    fun remainingLong(ms: Long): String {
+        val totalMin = (ms + 59_999) / 60_000
+        val d = totalMin / (24 * 60)
+        val h = (totalMin / 60) % 24
+        val m = totalMin % 60
+        if (totalMin <= 1) return "1 dakikadan kısa sürede"
+        return listOfNotNull(
+            d.takeIf { it > 0 }?.let { "$it gün" },
+            h.takeIf { it > 0 }?.let { "$it saat" },
+            m.takeIf { it > 0 && d == 0L }?.let { "$it dakika" },
+        ).joinToString(" ") + " içinde"
+    }
+
+    private val months = listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara")
+
+    /** "23 Ara Çar 06:56" */
+    fun dateTime(t: kotlinx.datetime.LocalDateTime): String =
+        "${t.dayOfMonth} ${months[t.monthNumber - 1]} ${shortDays[t.dayOfWeek.ordinal]} ${time(t.hour, t.minute)}"
+
     /** Kronometre: 01:23.45 veya 1:01:23.45 */
     fun stopwatch(ms: Long): String {
         val cs = (ms / 10) % 100

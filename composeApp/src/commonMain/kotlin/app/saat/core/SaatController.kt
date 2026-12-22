@@ -119,11 +119,12 @@ class SaatController(
 
     // ---------- Zamanlayıcı ----------
 
-    fun setTimerDuration(ms: Long) = timer.update { it.copy(durationMs = ms.coerceIn(1_000L, 99 * 3_600_000L)) }
+    fun setTimerDuration(ms: Long) = timer.update { it.copy(durationMs = ms.coerceIn(0L, 99 * 3_600_000L + 59 * 60_000L + 59_000L)) }
 
     fun startTimer() {
         val t = timer.value
         val remaining = t.pausedRemaining ?: t.durationMs
+        if (remaining <= 0) return
         val end = now() + remaining
         timer.value = t.copy(endAt = end, pausedRemaining = null)
         scheduler.set(TIMER_KEY, end, "Süre doldu")
