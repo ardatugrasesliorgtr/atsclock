@@ -26,7 +26,9 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
      - Belirli günlerde çalan alarmda bir sonraki tekrar günü önerilir (Salı + Perşembe alarmı Salı kapatıldı → "Perşembe için yeniden aç").
      - Tek seferlik alarmda düğme "Yarın için yeniden aç" der.
    - **Dokununca:** Alarm o gün kendiliğinden açılacak şekilde ayarlanır. Kartta "Yarın 06.00'da yeniden açılacak" notu görünür.
-   - **Düğme geçicidir:** Uygulama kapatılınca gizlenir. Ancak alarm yeniden kapatılırsa tekrar çıkar.
+   - **Düğme geçicidir:** Yalnızca alarm kapatıldığı anda görünür.
+     - Düğmeye basılmadan uygulamadan çıkılırsa düğme kaybolur ve alarm kapalı kalır.
+     - Düğme bir daha ancak bir alarm yeniden kapatıldığında çıkar.
 
 ## 0.12.0 — Hakkında ve bağış
 10. **Hakkında:** en alta, imzanın üstüne ayet:
