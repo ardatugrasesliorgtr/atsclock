@@ -370,6 +370,7 @@ AtsBackground
     - "Görünen sekmeler" listesi: solda tutamak, sağda gizleme.
     - "Gizli sekmeler" listesi.
     - "Simge adlarını göster" anahtarı.
+    - "Açılış sekmesi" seçimi (uygulama hangi sekmeyle açılsın).
   - **Dil:** RadioCard: "Türkçe", "English", "Français", "Español", "Deutsch".
   - **Yerel ayarlar:** §15.
   - **Uygulamacıklar:** §16.
