@@ -119,7 +119,7 @@ Tarz: Claude arayüzünün sıcak grileri, ölçülü köşeleri ve serif başl�
 ## 6. Dil ve metin
 
 - **Ana dil Türkçe**, TDK yazımı, "sen" hitabı, kısa ve sade cümleler.
-- **Diğer diller:** EN, FR, ES, DE. Dil adları ayarlarda: "Türkçe (Official)", "English", "Français", "Español", "Deutsch".
+- **Diğer diller:** EN, FR, ES, DE. Dil adları ayarlarda kendi dillerinde yazar: "Türkçe", "English", "Français", "Español", "Deutsch".
 - **Çeviri yöntemi:** `t("Türkçe metin {0}", arg)`. Anahtar Türkçe metnin kendisidir. `Translations.kt` içinde `anahtar to listOf(EN, FR, ES, DE)` bulunur; eksik çeviride Türkçe görünür.
 - **Çoğullar** ayrı anahtar olur: "1 gün" / "{0} gün".
 - **Aynı Türkçe kelime iki anlamda kullanılacaksa ayrı anahtar aç.** Örnekler: "Saniye" (birim) ile "Saniye ibresi"; "Açık" (tema) ile "Etkin" (anahtar).
