@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.androidApplication)
 }
 
-val appVersion = "0.10.0"
+val appVersion = "1.0.0"
 
 kotlin {
     androidTarget {
@@ -52,7 +52,7 @@ android {
         applicationId = "org.ats.clock"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 10
+        versionCode = 11
         versionName = appVersion
     }
     compileOptions {

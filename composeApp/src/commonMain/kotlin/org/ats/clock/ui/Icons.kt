@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
  */
 enum class Glyph {
     Stopwatch, Alarm, Hourglass, Globe, Plus, Settings, Close, Check, Up, Down, Trash,
-    Drag, ChevronRight, ChevronLeft, Palette, Menu, Bell, Image, Shield, Info, Code, Offline, Refresh, Edit, Widgets, Language, Mail, Link, Region,
+    Drag, ChevronRight, ChevronLeft, Palette, Menu, Bell, Image, Shield, Info, Code, Offline, Refresh, Edit, Widgets, Language, Mail, Link, Region, Focus, Heart,
 }
 
 @Composable
@@ -110,6 +110,18 @@ fun Icon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 2
             Glyph.Shield -> drawPath(path(u) {
                 moveTo(12f, 3f); lineTo(19.5f, 6f); lineTo(19.5f, 11.5f); cubicTo(19.5f, 16f, 16f, 19.5f, 12f, 21f)
                 cubicTo(8f, 19.5f, 4.5f, 16f, 4.5f, 11.5f); lineTo(4.5f, 6f); close()
+            }, color, style = stroke)
+            Glyph.Focus -> {
+                // Hedef: iç içe iki halka ve merkez nokta (odaklanma).
+                drawCircle(color, 9f * u, p(12f, 12f), style = stroke)
+                drawCircle(color, 5f * u, p(12f, 12f), style = stroke)
+                drawCircle(color, 1.6f * u, p(12f, 12f))
+            }
+            Glyph.Heart -> drawPath(path(u) {
+                moveTo(12f, 20f)
+                cubicTo(5f, 15.5f, 3f, 12f, 3f, 8.8f); cubicTo(3f, 6f, 5.2f, 4f, 7.7f, 4f)
+                cubicTo(9.6f, 4f, 11.1f, 5f, 12f, 6.6f); cubicTo(12.9f, 5f, 14.4f, 4f, 16.3f, 4f)
+                cubicTo(18.8f, 4f, 21f, 6f, 21f, 8.8f); cubicTo(21f, 12f, 19f, 15.5f, 12f, 20f); close()
             }, color, style = stroke)
             Glyph.Mail -> {
                 drawRoundRect(color, p(3f, 5.5f), androidx.compose.ui.geometry.Size(18f * u, 13f * u), androidx.compose.ui.geometry.CornerRadius(2.5f * u), style = stroke)

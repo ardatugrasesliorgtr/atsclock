@@ -1,5 +1,11 @@
 package org.ats.clock.ui
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.runtime.mutableStateOf
 import org.ats.clock.core.t
 
 import androidx.compose.animation.core.RepeatMode
@@ -87,7 +93,10 @@ fun RingScreen(
         // Resim ya da geçiş varsa metin her zaman açık renk olsun.
         val onBg = if (bg == "none") c.text else Color(0xFFF3EDE4)
         val onBgMuted = if (bg == "none") c.muted else Color(0xB3F3EDE4)
-        val canSnooze = info.key != SaatController.TIMER_KEY
+        val canSnooze = info.key > 0
+        // İşlem sorusu: "Alarmı kapat"a basınca açılır; doğru cevapta alarm kapanır.
+        var asking by remember { mutableStateOf(false) }
+        val requestDismiss = { if (info.mathChallenge) asking = true else onDismiss() }
 
         val pulse by rememberInfiniteTransition().animateFloat(
             initialValue = 1f, targetValue = 1.06f,
@@ -143,13 +152,14 @@ fun RingScreen(
                         "Alarmı kapat",
                         TextStyle(fontSize = 15.sp),
                         onBgMuted.copy(alpha = 0.55f),
-                        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onDismiss)
+                        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = requestDismiss)
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                     )
                 } else {
                     Spacer(Modifier.height(44.dp))
                 }
             }
+            if (asking) MathChallenge(onSolved = onDismiss, onCancel = { asking = false })
         }
     }
 }
@@ -161,5 +171,69 @@ fun rememberRingImage(controller: SaatController): ImageBitmap? {
     val settings by controller.settings.collectAsState()
     return remember(version, settings.ringBackground) {
         if (settings.ringBackground == "image") controller.ringImage()?.let(::decodeImage) else null
+    }
+}
+
+/** Basit toplama/çıkarma sorusu ve sayı tuş takımı. Klavye açılmaz; kilit ekranında da çalışır. */
+@Composable
+internal fun MathChallenge(onSolved: () -> Unit, onCancel: () -> Unit) {
+    val c = LocalSaat.current
+    fun newQuestion(): Pair<String, Int> {
+        val a = (10..49).random(); val b = (2..29).random()
+        return if ((0..1).random() == 0) "$a + $b" to a + b else "${maxOf(a, b)} − ${minOf(a, b)}" to maxOf(a, b) - minOf(a, b)
+    }
+    var q by remember { mutableStateOf(newQuestion()) }
+    var input by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xCC000000)).clickable(enabled = false) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        val shape = RoundedCornerShape(Radius.card)
+        Column(
+            Modifier.padding(24.dp).widthIn(max = 380.dp).fillMaxWidth().clip(shape).background(c.background)
+                .border(1.dp, c.outline, shape).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Txt("Kapatmak için çöz", Type.body, c.muted)
+            Txt("${q.first} =", Type.title.copy(fontSize = 36.sp), c.text, Modifier.padding(top = 6.dp), translate = false)
+            Box(
+                Modifier.padding(vertical = 12.dp).fillMaxWidth().height(64.dp).clip(RoundedCornerShape(Radius.large))
+                    .background(c.surface).border(2.dp, if (wrong) c.tertiary else c.outline, RoundedCornerShape(Radius.large)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Txt(input.ifEmpty { "?" }, Type.bigTime.copy(fontSize = 36.sp), if (input.isEmpty()) c.disabled else c.text, translate = false)
+            }
+            if (wrong) Txt("Yanlış, yeni soru geldi", Type.small, c.muted, Modifier.padding(bottom = 8.dp))
+            val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓")
+            keys.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { k ->
+                        val ok = k == "✓"
+                        Box(
+                            Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(Radius.large))
+                                .background(if (ok) c.accent else c.surfaceHigh)
+                                .clickable(role = Role.Button) {
+                                    when (k) {
+                                        "⌫" -> input = input.dropLast(1)
+                                        "✓" -> if (input.toIntOrNull() == q.second) onSolved() else {
+                                            wrong = true; input = ""; q = newQuestion()
+                                        }
+                                        else -> if (input.length < 3) { input += k; wrong = false }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (ok) Icon(Glyph.Check, c.onAccent, size = 26.dp)
+                            else Txt(k, TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium), c.text, translate = false)
+                        }
+                    }
+                }
+            }
+            Txt(
+                "Vazgeç", Type.body, c.muted,
+                Modifier.padding(top = 8.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onCancel).padding(horizontal = 18.dp, vertical = 10.dp),
+            )
+        }
     }
 }

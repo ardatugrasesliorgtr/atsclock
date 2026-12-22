@@ -177,8 +177,12 @@ class RingService : Service() {
             .setOngoing(true)
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
-            .apply { if (key != 0) addAction(0, t("Ertele"), action(ACTION_SNOOZE, 1)) }
-            .addAction(0, t(if (key != 0) "Alarmı kapat" else "Kapat"), action(ACTION_DISMISS, 2))
+            .apply { if (key > 0) addAction(0, t("Ertele"), action(ACTION_SNOOZE, 1)) }
+            .apply {
+                // İşlem sorusu açıksa bildirimden kapatılamaz; soru çalma ekranında çözülür.
+                val math = key > 0 && SaatApplication.controller.alarms.value.firstOrNull { it.id == key }?.mathChallenge == true
+                if (!math) addAction(0, t(if (key > 0) "Alarmı kapat" else "Kapat"), action(ACTION_DISMISS, 2))
+            }
             .build()
     }
 

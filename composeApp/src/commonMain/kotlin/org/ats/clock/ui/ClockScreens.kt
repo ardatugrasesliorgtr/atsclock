@@ -1,5 +1,14 @@
 package org.ats.clock.ui
 
+import org.ats.clock.core.FocusPhase
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import org.ats.clock.core.t
 
 import androidx.compose.foundation.Canvas
@@ -74,30 +83,27 @@ fun StopwatchScreen(controller: SaatController) {
     }
     val elapsed = sw.elapsed(now)
 
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            item {
-                Dial(
-                    progress = (elapsed % 60_000) / 60_000f,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 16.dp).fillMaxWidth(0.86f),
-                ) {
-                    Txt(Format.stopwatch(elapsed), Type.hugeTime.copy(fontSize = 46.sp, fontWeight = FontWeight.Normal), c.text)
-                    if (sw.laps.isNotEmpty()) {
-                        val prev = sw.laps.first()
-                        Txt(t("Tur {0}", sw.laps.size + 1) + "  +" + Format.stopwatch(elapsed - prev), Type.small, c.muted)
-                    }
-                }
-            }
-            itemsIndexed(sw.laps) { i, lapTotal ->
-                val prev = sw.laps.getOrNull(i + 1) ?: 0L
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
-                    Txt(t("Tur {0}", sw.laps.size - i), Type.body, c.muted, Modifier.weight(1f))
-                    Txt("+" + Format.stopwatch(lapTotal - prev), Type.body, c.muted, Modifier.padding(end = 20.dp))
-                    Txt(Format.stopwatch(lapTotal), Type.body, c.text)
-                }
-                Divider()
+    val dial = @Composable { m: Modifier ->
+        Dial(progress = (elapsed % 60_000) / 60_000f, modifier = m) {
+            Txt(Format.stopwatch(elapsed), Type.hugeTime.copy(fontSize = 46.sp, fontWeight = FontWeight.Normal), c.text)
+            if (sw.laps.isNotEmpty()) {
+                val prev = sw.laps.first()
+                Txt(t("Tur {0}", sw.laps.size + 1) + "  +" + Format.stopwatch(elapsed - prev), Type.small, c.muted)
             }
         }
+    }
+    val laps: LazyListScope.() -> Unit = {
+        itemsIndexed(sw.laps) { i, lapTotal ->
+            val prev = sw.laps.getOrNull(i + 1) ?: 0L
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+                Txt(t("Tur {0}", sw.laps.size - i), Type.body, c.muted, Modifier.weight(1f))
+                Txt("+" + Format.stopwatch(lapTotal - prev), Type.body, c.muted, Modifier.padding(end = 20.dp))
+                Txt(Format.stopwatch(lapTotal), Type.body, c.text)
+            }
+            Divider()
+        }
+    }
+    val buttons = @Composable {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -112,7 +118,35 @@ fun StopwatchScreen(controller: SaatController) {
             )
         }
     }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val maxW = maxWidth; val maxH = maxHeight
+        if (isLandscape()) {
+            // Yatay: solda kadran, sağda turlar ve düğmeler. Düğmeler hiçbir zaman ekran dışına taşmaz.
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    dial(Modifier.size(minOf(maxH * 0.92f, maxW * 0.46f)))
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().widthIn(max = 520.dp)) {
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth()) { laps() }
+                    buttons()
+                }
+            }
+        } else {
+            val size = minOf(maxWidth * 0.86f, maxHeight * 0.55f)
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    item { dial(Modifier.padding(top = 12.dp, bottom = 16.dp).size(size)) }
+                    laps()
+                }
+                Box(Modifier.widthIn(max = 640.dp)) { buttons() }
+            }
+        }
+    }
 }
+
+/** Ekran belirgin biçimde yatay mı (genişlik yüksekliğin 1.15 katından büyük). */
+private fun BoxWithConstraintsScope.isLandscape() = maxWidth > maxHeight * 1.15f
 
 /**
  * Çentikli kadran: 60 çentik, beşte bir uzun; ibre [progress] (0–1) kadar döner.
@@ -165,7 +199,9 @@ fun TimerScreen(controller: SaatController) {
     }
     val remaining = t.endAt?.let { it - now } ?: t.pausedRemaining ?: t.durationMs
 
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val landscape = isLandscape()
+        val maxH = maxHeight
         if (t.isIdle) {
             val totalSec = t.durationMs / 1000
             val h = (totalSec / 3600).toInt()
@@ -173,54 +209,161 @@ fun TimerScreen(controller: SaatController) {
             val s = (totalSec % 60).toInt()
             fun set(hh: Int, mm: Int, ss: Int) = controller.setTimerDuration((hh * 3600L + mm * 60L + ss) * 1000L)
 
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf("Saat", "Dakika", "Saniye").forEach { Txt(it, Type.body, c.muted, Modifier.width(96.dp), center = true) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                Wheel(100, h) { set(it, m, s) }
-                Txt(":", Type.hugeTime.copy(fontSize = 44.sp), c.muted)
-                Wheel(60, m) { set(h, it, s) }
-                Txt(":", Type.hugeTime.copy(fontSize = 44.sp), c.muted)
-                Wheel(60, s) { set(h, m, it) }
-            }
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf(5, 10, 15, 30).forEach { min ->
-                    val sel = t.durationMs == min * 60_000L
-                    val bg = if (sel) c.accent else c.surface
-                    val fg = if (sel) c.onAccent else c.text
-                    Box(
-                        Modifier.clip(RoundedCornerShape(Radius.medium)).background(bg).border(1.dp, if (sel) bg else c.outline, RoundedCornerShape(Radius.medium))
-                            .clickable(role = Role.Button) { controller.setTimerDuration(min * 60_000L) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) { Txt(t("{0} dk", min), Type.body, fg) }
+            val picker = @Composable {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf("Saat", "Dakika", "Saniye").forEach { Txt(it, Type.body, c.muted, Modifier.width(96.dp), center = true) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        Wheel(100, h) { set(it, m, s) }
+                        Txt(":", Type.hugeTime.copy(fontSize = 44.sp), c.muted)
+                        Wheel(60, m) { set(h, it, s) }
+                        Txt(":", Type.hugeTime.copy(fontSize = 44.sp), c.muted)
+                        Wheel(60, s) { set(h, m, it) }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf(5, 10, 15, 30).forEach { min ->
+                            val sel = t.durationMs == min * 60_000L
+                            val bg = if (sel) c.accent else c.surface
+                            val fg = if (sel) c.onAccent else c.text
+                            Box(
+                                Modifier.clip(RoundedCornerShape(Radius.medium)).background(bg).border(1.dp, if (sel) bg else c.outline, RoundedCornerShape(Radius.medium))
+                                    .clickable(role = Role.Button) { controller.setTimerDuration(min * 60_000L) }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) { Txt(t("{0} dk", min), Type.body, fg) }
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            BigRoundButton("Başlat", filled = true, enabled = t.durationMs > 0, onClick = controller::startTimer)
-            Spacer(Modifier.height(8.dp))
+            val start = @Composable { BigRoundButton("Başlat", filled = true, enabled = t.durationMs > 0, onClick = controller::startTimer) }
+            if (landscape) {
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1.4f).widthIn(max = 560.dp)) { picker() }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { start() }
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().widthIn(max = 640.dp).align(Alignment.TopCenter).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.height(16.dp))
+                    picker()
+                    Spacer(Modifier.height(maxOf(24.dp, maxH - 420.dp)))
+                    start()
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
         } else {
             val total = t.durationMs.coerceAtLeast(1)
-            ProgressRing(
-                progress = (remaining.toFloat() / total).coerceIn(0f, 1f),
-                modifier = Modifier.padding(top = 12.dp).fillMaxWidth(0.86f),
-            ) {
-                Txt(Format.countdown(remaining), Type.hugeTime.copy(fontSize = 54.sp), if (t.isPaused) c.muted else c.text)
-                Txt(t("Toplam {0}", Format.countdown(total)), Type.small, c.muted)
+            val ring = @Composable { m: Modifier ->
+                ProgressRing(progress = (remaining.toFloat() / total).coerceIn(0f, 1f), modifier = m) {
+                    Txt(Format.countdown(remaining), Type.hugeTime.copy(fontSize = 54.sp), if (t.isPaused) c.muted else c.text)
+                    Txt(t("Toplam {0}", Format.countdown(total)), Type.small, c.muted)
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            val buttons = @Composable {
                 BigRoundButton("İptal", filled = false, onClick = controller::resetTimer)
                 BigRoundButton(
                     if (t.isRunning) "Duraklat" else "Sürdür", filled = true,
                     onClick = { if (t.isRunning) controller.pauseTimer() else controller.startTimer() },
                 )
             }
+            RingLayout(landscape, maxWidth, maxHeight, ring, buttons)
         }
+    }
+}
+
+/**
+ * Halka + iki düğme düzeni (zamanlayıcı ve çalışma sayacı). Dikeyde halka üstte, düğmeler altta;
+ * yatayda halka solda, düğmeler sağda. Halka her zaman düğmelere yer bırakacak kadar küçülür.
+ */
+@Composable
+private fun RingLayout(
+    landscape: Boolean, maxW: androidx.compose.ui.unit.Dp, maxH: androidx.compose.ui.unit.Dp,
+    ring: @Composable (Modifier) -> Unit, buttons: @Composable () -> Unit,
+    above: @Composable () -> Unit = {}, below: @Composable () -> Unit = {},
+) {
+    if (landscape) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                ring(Modifier.size(minOf(maxH * 0.9f, maxW * 0.46f)))
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                above()
+                below()
+                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) { buttons() }
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            above()
+            ring(Modifier.padding(top = 12.dp).size(minOf(maxW * 0.86f, maxH * 0.52f)))
+            below()
+            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) { buttons() }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Çalışma sayacı
+
+@Composable
+fun FocusScreen(controller: SaatController) {
+    val c = LocalSaat.current
+    val f by controller.focus.collectAsState()
+    val settings by controller.settings.collectAsState()
+    var now by remember { mutableLongStateOf(controller.now()) }
+    LaunchedEffect(f.isRunning) {
+        now = controller.now()
+        while (f.isRunning) { delay(250); now = controller.now() }
+    }
+    val remaining = f.endAt?.let { (it - now).coerceAtLeast(0) } ?: controller.focusRemaining(f)
+    val total = controller.focusTotal(f).coerceAtLeast(1)
+    val work = f.phase == FocusPhase.WORK
+    val today = remember(settings.focusTodayMs, settings.focusDay, f) { controller.focusToday() }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val landscape = isLandscape()
+        val ring = @Composable { m: Modifier ->
+            ProgressRing(progress = (remaining.toFloat() / total).coerceIn(0f, 1f), modifier = m) {
+                Txt(if (work) "Çalışma" else "Mola", Type.body, c.muted)
+                Txt(Format.countdown(remaining), Type.hugeTime.copy(fontSize = 54.sp), if (f.isPaused) c.muted else c.text)
+                Txt(t("Tur {0}", f.round), Type.small, c.muted)
+            }
+        }
+        val above = @Composable {
+            Txt(
+                Format.durationLong(today)?.let { t("Bugün {0} çalıştın", it) } ?: t("Bugün henüz çalışmadın"),
+                Type.body, c.accent, Modifier.padding(top = 4.dp), center = true,
+            )
+        }
+        val below = @Composable {
+            if (f.isIdle) {
+                Column(Modifier.widthIn(max = 420.dp).padding(horizontal = 8.dp, vertical = 12.dp)) {
+                    Txt("Çalışma süresi", Type.small, c.muted, Modifier.padding(bottom = 6.dp))
+                    ChoiceGroup(listOf(15, 25, 45, 50).map { it to t("{0} dk", it) }, settings.focusWorkMin) { v ->
+                        controller.updateSettings { it.copy(focusWorkMin = v) }
+                    }
+                    Txt("Mola süresi", Type.small, c.muted, Modifier.padding(top = 12.dp, bottom = 6.dp))
+                    ChoiceGroup(listOf(5, 10, 15).map { it to t("{0} dk", it) }, settings.focusBreakMin) { v ->
+                        controller.updateSettings { it.copy(focusBreakMin = v) }
+                    }
+                }
+            }
+        }
+        val buttons = @Composable {
+            if (f.isIdle) BigRoundButton(if (work) "Mola" else "Atla", filled = false, onClick = controller::skipFocusPhase)
+            else BigRoundButton("Sıfırla", filled = false, onClick = controller::resetFocus)
+            BigRoundButton(
+                when { f.isRunning -> "Duraklat"; f.isPaused -> "Sürdür"; else -> "Başlat" }, filled = true,
+                onClick = { if (f.isRunning) controller.pauseFocus() else controller.startFocus() },
+            )
+        }
+        RingLayout(landscape, maxWidth, maxHeight, ring, buttons, above, below)
     }
 }
 
@@ -235,6 +378,10 @@ private fun Wheel(range: Int, value: Int, onChange: (Int) -> Unit) {
     val loops = 200
     val base = (loops / 2) * range
     val state = rememberLazyListState(initialFirstVisibleItemIndex = base + value)
+    // Kaydırma bitince güncel değerlerle çağrılsın: eski kopyalar diğer çarkları geri almasın
+    // (ör. dakika 0'a alındıktan sonra saniye çevrilince dakika eski değerine dönmesin).
+    val latestOnChange by rememberUpdatedState(onChange)
+    val latestValue by rememberUpdatedState(value)
     val centered by remember {
         derivedStateOf {
             val extra = if (state.firstVisibleItemScrollOffset > itemPx / 2) 1 else 0
@@ -244,7 +391,7 @@ private fun Wheel(range: Int, value: Int, onChange: (Int) -> Unit) {
     // Kaydırma durunca değeri bildir.
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().filter { !it }
-            .collect { if (centered != value) onChange(centered) }
+            .collect { if (centered != latestValue) latestOnChange(centered) }
     }
     // Değer dışarıdan değişirse (hazır süre düğmesi) çarkı oraya döndür.
     LaunchedEffect(value) {

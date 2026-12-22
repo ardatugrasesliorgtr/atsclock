@@ -201,8 +201,11 @@ val LocalGlow = staticCompositionLocalOf { true }
 fun Proportional(content: @Composable () -> Unit) {
     val base = LocalBaseDensity.current ?: LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val widthDp = constraints.maxWidth / base.density
-        val factor = if (constraints.hasBoundedWidth) (widthDp / 400f).coerceIn(0.85f, 1.2f) else 1f
+        // Hem genişliğe hem yüksekliğe bak: yatay ekranda (tablet, telefon yatay) yükseklik dar
+        // olduğundan arayüz büyüyüp düğmeleri ekran dışına itmesin.
+        val byWidth = if (constraints.hasBoundedWidth) constraints.maxWidth / base.density / 400f else 1f
+        val byHeight = if (constraints.hasBoundedHeight) constraints.maxHeight / base.density / 720f else byWidth
+        val factor = minOf(byWidth, byHeight).coerceIn(0.85f, 1.2f)
         CompositionLocalProvider(
             LocalBaseDensity provides base,
             LocalDensity provides Density(base.density * factor, base.fontScale),

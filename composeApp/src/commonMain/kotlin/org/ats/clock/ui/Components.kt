@@ -133,37 +133,46 @@ fun BottomNav(
     showLabels: Boolean,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Geniş yatay ekranda: solda dikey şerit. */
+    vertical: Boolean = false,
 ) {
     val c = LocalSaat.current
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val outer = RoundedCornerShape(Radius.large + 6.dp)
-        Row(
-            Modifier.clip(outer).background(c.surface).border(1.dp, c.outline, outer).padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    val outer = RoundedCornerShape(Radius.large + 6.dp)
+    val frame = Modifier.clip(outer).background(c.surface).border(1.dp, c.outline, outer).padding(6.dp)
+    val content: @Composable () -> Unit = {
+            // 5 sekmede yatay menü dar ekrana sığsın.
+            val crowded = !vertical && items.size >= 5
             items.forEachIndexed { i, item ->
                 val sel = i == selected
                 val bg by animateColorAsState(if (sel) c.accent else Color.Transparent)
                 Row(
-                    Modifier.height(52.dp).widthIn(min = 56.dp).clip(RoundedCornerShape(Radius.large))
+                    Modifier.height(52.dp).widthIn(min = if (crowded) 44.dp else 56.dp).clip(RoundedCornerShape(Radius.large))
                         .background(bg)
                         .clickable(role = Role.Tab) { onSelect(i) }
                         .semantics { contentDescription = t(item.label) }
                         .animateContentSize(spring(dampingRatio = 0.7f, stiffness = 400f))
-                        .padding(horizontal = if (sel && showLabels) 18.dp else 15.dp),
+                        .padding(horizontal = if (sel && showLabels) (if (crowded) 12.dp else 18.dp) else if (crowded) 9.dp else 15.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(item.glyph, if (sel) c.onAccent else c.muted, size = 26.dp)
                     if (sel && showLabels) {
-                        Txt(
-                            t(item.label).substringBefore(' '), TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                            c.onAccent, Modifier.padding(start = 8.dp),
+                        BasicText(
+                            t(item.label).substringBefore(' '), Modifier.padding(start = if (crowded) 6.dp else 8.dp),
+                            style = TextStyle(fontSize = if (crowded) 14.sp else 15.sp, fontWeight = FontWeight.SemiBold, color = c.onAccent),
+                            maxLines = 1, softWrap = false,
                         )
                     }
                 }
             }
+    }
+    if (vertical) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+        }
+    } else {
+        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Row(frame, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { content() }
         }
     }
 }

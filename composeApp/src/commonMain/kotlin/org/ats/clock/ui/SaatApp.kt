@@ -1,5 +1,9 @@
 package org.ats.clock.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,6 +54,7 @@ fun Tab.glyph() = when (this) {
     Tab.STOPWATCH -> Glyph.Stopwatch
     Tab.ALARM -> Glyph.Alarm
     Tab.TIMER -> Glyph.Hourglass
+    Tab.FOCUS -> Glyph.Focus
 }
 
 @Composable
@@ -87,45 +92,53 @@ private fun MainScaffold(controller: SaatController) {
     val titleAlpha by animateFloatAsState(if (tab != Tab.ALARM || heroGone || alarmsNow.isEmpty()) 1f else 0f)
 
     SaatBackground {
-        Column(
-            Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 20.dp)
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt(tab.title, Type.title.copy(fontSize = 34.sp), c.text, Modifier.weight(1f).alpha(titleAlpha))
-                when (tab) {
-                    Tab.ALARM -> {
-                        RoundIconButton(Glyph.Plus, "Alarm ekle", highlight = true) { editing = Alarm(hour = 7, minute = 0) }
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    Tab.WORLD -> {
-                        RoundIconButton(Glyph.Plus, "Şehir ekle", highlight = true) { addingCity = true }
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    else -> {}
-                }
-                RoundIconButton(Glyph.Settings, "Ayarlar") { showSettings = true }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (tab) {
-                    Tab.WORLD -> WorldClockScreen(controller)
-                    Tab.STOPWATCH -> StopwatchScreen(controller)
-                    Tab.ALARM -> AlarmScreen(controller, alarmList, onEdit = { editing = it })
-                    Tab.TIMER -> TimerScreen(controller)
-                }
-                UndoBar(controller, Modifier.align(Alignment.BottomCenter))
-            }
-            if (settings.tabs.size > 1) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // Geniş ve yatay ekran (tablet, masaüstü): menü solda dikey şerit olur.
+            val rail = maxWidth >= 600.dp && maxWidth > maxHeight && settings.tabs.size > 1
+            val nav = @Composable { vertical: Boolean, m: Modifier ->
                 BottomNav(
                     items = settings.tabs.map { NavItem(it.glyph(), it.title) },
                     selected = settings.tabs.indexOf(tab),
                     showLabels = settings.showTabLabels,
                     onSelect = { selected = settings.tabs[it] },
-                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                    modifier = m,
+                    vertical = vertical,
                 )
-            } else {
-                Spacer(Modifier.padding(8.dp))
+            }
+            Row(Modifier.fillMaxSize()) {
+                if (rail) nav(true, Modifier.fillMaxHeight().padding(start = 16.dp, top = 12.dp, bottom = 12.dp))
+                Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 20.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Txt(tab.title, Type.title.copy(fontSize = 34.sp), c.text, Modifier.weight(1f).alpha(titleAlpha))
+                        when (tab) {
+                            Tab.ALARM -> {
+                                RoundIconButton(Glyph.Plus, "Alarm ekle", highlight = true) { editing = Alarm(hour = 7, minute = 0) }
+                                Spacer(Modifier.width(10.dp))
+                            }
+                            Tab.WORLD -> {
+                                RoundIconButton(Glyph.Plus, "Şehir ekle", highlight = true) { addingCity = true }
+                                Spacer(Modifier.width(10.dp))
+                            }
+                            else -> {}
+                        }
+                        RoundIconButton(Glyph.Settings, "Ayarlar") { showSettings = true }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        // Listeler geniş ekranda okunaklı genişlikte ortalanır.
+                        val list = Modifier.fillMaxHeight().widthIn(max = 720.dp)
+                        when (tab) {
+                            Tab.WORLD -> Box(list) { WorldClockScreen(controller) }
+                            Tab.STOPWATCH -> StopwatchScreen(controller)
+                            Tab.ALARM -> Box(list) { AlarmScreen(controller, alarmList, onEdit = { editing = it }) }
+                            Tab.TIMER -> TimerScreen(controller)
+                            Tab.FOCUS -> FocusScreen(controller)
+                        }
+                        UndoBar(controller, Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp))
+                    }
+                    if (!rail && settings.tabs.size > 1) nav(false, Modifier.padding(top = 8.dp, bottom = 12.dp))
+                    else if (!rail) Spacer(Modifier.padding(8.dp))
+                    else Spacer(Modifier.height(12.dp))
+                }
             }
         }
     }

@@ -1,5 +1,9 @@
 package org.ats.clock.ui
 
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.AnimatedVisibility
 import org.ats.clock.core.t
 
 import androidx.compose.foundation.background
@@ -93,7 +97,13 @@ fun AlarmScreen(controller: SaatController, listState: LazyListState, onEdit: (A
         return
     }
 
-    val next = alarms.filter { it.enabled }.minByOrNull { controller.nextTrigger(it) }
+    // "… için yeniden aç" düğmesi geçicidir: yalnızca alarm kapatıldığı anda görünür,
+    // uygulamadan çıkılıp dönülünce (refreshTick artar) kaybolur.
+    var reopenOffer by remember { mutableStateOf<Int?>(null) }
+    val tick by LocalPlatform.current.refreshTick.collectAsState()
+    LaunchedEffect(tick) { reopenOffer = null }
+
+    val next = alarms.filter { it.active }.minByOrNull { controller.nextTrigger(it) }
     val nextAt = next?.let { controller.nextTrigger(it) }
     LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "hero") { AlarmHero(nextAt, now) }
@@ -104,7 +114,13 @@ fun AlarmScreen(controller: SaatController, listState: LazyListState, onEdit: (A
                         alarm,
                         onClick = { onEdit(alarm) },
                         onDelete = { controller.delete(alarm.id) },
-                        onToggle = { controller.setEnabled(alarm.id, it) },
+                        onToggle = { on ->
+                            controller.setEnabled(alarm.id, on)
+                            reopenOffer = if (on) null else alarm.id
+                        },
+                        reopenDay = if (reopenOffer == alarm.id && !alarm.active) reopenLabel(controller, alarm) else null,
+                        onReopen = { controller.scheduleReopen(alarm.id); reopenOffer = null },
+                        reopenNote = alarm.reopenOn?.let { reopenNote(controller, alarm) },
                     )
                 }
             }
@@ -141,8 +157,26 @@ private fun AlarmHero(nextAt: Long?, now: Long) {
     }
 }
 
+/** "Yarın için yeniden aç" / "Perşembe için yeniden aç". */
+private fun reopenLabel(controller: SaatController, alarm: Alarm): String {
+    val d = controller.reopenDate(alarm)
+    val tomorrow = controller.today().plus(1, kotlinx.datetime.DateTimeUnit.DAY)
+    return if (d == tomorrow) t("Yarın için yeniden aç") else t("{0} için yeniden aç", Format.dayName(d.dayOfWeek.isoDayNumber))
+}
+
+/** Kartta: "Yeniden açılacak: Yarın 06.00". */
+private fun reopenNote(controller: SaatController, alarm: Alarm): String {
+    val d = runCatching { kotlinx.datetime.LocalDate.parse(alarm.reopenOn!!) }.getOrNull() ?: return ""
+    val tomorrow = controller.today().plus(1, kotlinx.datetime.DateTimeUnit.DAY)
+    val day = if (d == tomorrow) t("Yarın") else Format.dayName(d.dayOfWeek.isoDayNumber)
+    return t("Yeniden açılacak: {0}", "$day ${Format.time(alarm.hour, alarm.minute)}")
+}
+
 @Composable
-private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmCard(
+    alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, onToggle: (Boolean) -> Unit,
+    reopenDay: String? = null, onReopen: () -> Unit = {}, reopenNote: String? = null,
+) {
     val c = LocalSaat.current
     var menu by remember { mutableStateOf(false) }
     val shape = cardShape()
@@ -161,6 +195,13 @@ private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onDelete: () -> Unit, o
                     if (alarm.enabled) c.text else c.disabled,
                 )
                 Txt(Format.days(alarm.days), Type.body, if (alarm.enabled) c.accent else c.disabled)
+                if (reopenNote != null) Txt(reopenNote, Type.small, c.accent, Modifier.padding(top = 4.dp), translate = false)
+                AnimatedVisibility(reopenDay != null) {
+                    PillButton(
+                        reopenDay ?: "", filled = false, onClick = onReopen, glyph = Glyph.Refresh,
+                        modifier = Modifier.padding(top = 12.dp).height(44.dp),
+                    )
+                }
             }
             SaatSwitch(alarm.enabled, onToggle)
         }
@@ -221,6 +262,7 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
     var ringtoneUri by rememberSaveable { mutableStateOf(initial.ringtoneUri) }
     var ringtoneName by rememberSaveable { mutableStateOf(initial.ringtoneName) }
     var vibrate by rememberSaveable { mutableStateOf(initial.vibrate) }
+    var math by rememberSaveable { mutableStateOf(initial.mathChallenge) }
     val platform = LocalPlatform.current
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) { Proportional {
@@ -229,7 +271,7 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        ) { Column(Modifier.widthIn(max = 600.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(Glyph.Close, "Vazgeç", onClick = onDismiss)
                 Txt(
@@ -242,6 +284,7 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
                         initial.copy(
                             hour = time.hour, minute = time.minute, days = days.toSet(), label = label.trim(), enabled = true,
                             ringtoneUri = ringtoneUri, ringtoneName = ringtoneName, vibrate = vibrate,
+                            mathChallenge = math, reopenOn = null,
                         )
                     )
                 }
@@ -306,10 +349,14 @@ fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit, onSave: (Alarm) -> Unit, 
                 }
             }
             SwitchRow("Titreşim", vibrate, { vibrate = it })
+            SwitchRow(
+                "Kapatmak için işlem sor", math, { math = it },
+                description = "Basit bir toplama ya da çıkarma çözülmeden alarm kapanmaz. Ertele her zaman sorusuz çalışır.",
+            )
             Spacer(Modifier.height(24.dp))
             if (initial.id != 0) {
                 PillButton("Alarmı sil", filled = false, onClick = onDelete, modifier = Modifier.width(200.dp))
             }
-        }
+        } }
     } }
 }

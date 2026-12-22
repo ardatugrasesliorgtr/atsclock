@@ -206,4 +206,64 @@ class AlarmMathTest {
         assertEquals(100f, twelve.x, 0.01f)
         assertEquals(true, twelve.y < 50f)
     }
+
+    // 2026-12-22 bir Salı.
+    private fun at(iso: String) = Instant.parse(iso).toEpochMilliseconds()
+
+    @Test fun reopenDayFollowsRepeatDays() {
+        val c = SaatController(MemFiles(), FakeScheduler(), FixedClock(Instant.parse("2026-12-22T07:00:00Z")), { TimeZone.UTC })
+        val today = kotlinx.datetime.LocalDate(2026, 12, 22)
+        assertEquals(today.toString(), c.today().toString())
+        // Her gün ve tek seferlik: yarın.
+        assertEquals("2026-12-23", c.reopenDate(Alarm(hour = 6, minute = 0, days = (1..7).toSet())).toString())
+        assertEquals("2026-12-23", c.reopenDate(Alarm(hour = 6, minute = 0)).toString())
+        // Salı + Perşembe alarmı Salı kapatıldı: Perşembe.
+        assertEquals("2026-12-24", c.reopenDate(Alarm(hour = 6, minute = 0, days = setOf(2, 4))).toString())
+        // Yalnızca Salı: gelecek Salı.
+        assertEquals("2026-12-29", c.reopenDate(Alarm(hour = 6, minute = 0, days = setOf(2))).toString())
+    }
+
+    @Test fun reopenedAlarmRingsOnThatDayAndTurnsOn() {
+        val sched = FakeScheduler()
+        val c = SaatController(MemFiles(), sched, FixedClock(Instant.parse("2026-12-22T05:00:00Z")), { TimeZone.UTC })
+        c.save(Alarm(hour = 6, minute = 0, days = setOf(2, 4)))
+        c.setEnabled(1, false)
+        assertNull(sched.pending[1])
+        c.scheduleReopen(1)
+        val a = c.alarms.value.single()
+        assertFalse(a.enabled)
+        assertEquals("2026-12-24", a.reopenOn)
+        // Bugün (Salı) 06:00 değil, Perşembe 06:00'da çalar.
+        assertEquals(at("2026-12-24T06:00:00Z"), sched.pending[1])
+        c.onFired(1, "")
+        val after = c.alarms.value.single()
+        assertEquals(true, after.enabled)
+        assertNull(after.reopenOn)
+        // Elle açınca yeniden açma iptal olur.
+        c.scheduleReopen(1); c.setEnabled(1, true)
+        assertNull(c.alarms.value.single().reopenOn)
+    }
+
+    @Test fun timerAcceptsSecondsOnly() {
+        val sched = FakeScheduler()
+        val c = SaatController(MemFiles(), sched, FixedClock(Instant.parse("2026-12-22T07:00:00Z")), { TimeZone.UTC })
+        c.setTimerDuration(1_000)
+        c.startTimer()
+        assertEquals(at("2026-12-22T07:00:01Z"), sched.pending[SaatController.TIMER_KEY])
+    }
+
+    @Test fun focusCyclesAndCountsWork() {
+        val sched = FakeScheduler()
+        val c = SaatController(MemFiles(), sched, FixedClock(Instant.parse("2026-12-22T07:00:00Z")), { TimeZone.UTC })
+        c.startFocus()
+        assertEquals(at("2026-12-22T07:25:00Z"), sched.pending[SaatController.FOCUS_KEY])
+        c.onFired(SaatController.FOCUS_KEY, "")
+        assertEquals(org.ats.clock.core.FocusPhase.BREAK, c.focus.value.phase)
+        assertEquals(25 * 60_000L, c.focusToday())
+        assertEquals("Mola zamanı", c.ringing.value?.label)
+        c.dismiss()
+        c.skipFocusPhase()
+        assertEquals(org.ats.clock.core.FocusPhase.WORK, c.focus.value.phase)
+        assertEquals(2, c.focus.value.round)
+    }
 }

@@ -10,7 +10,9 @@ object AlarmMath {
     /** [now] anından kesinlikle sonraki ilk çalma anı. */
     fun nextOccurrence(alarm: Alarm, now: LocalDateTime): LocalDateTime {
         val time = LocalTime(alarm.hour, alarm.minute)
-        var date = now.date
+        // Yeniden açılmayı bekleyen alarm o günden önce çalmaz.
+        val reopen = alarm.reopenOn?.let { runCatching { kotlinx.datetime.LocalDate.parse(it) }.getOrNull() }
+        var date = if (reopen != null && reopen > now.date) reopen else now.date
         repeat(8) {
             val candidate = LocalDateTime(date, time)
             val dayOk = alarm.days.isEmpty() || date.dayOfWeek.isoDayNumber in alarm.days
@@ -18,6 +20,20 @@ object AlarmMath {
             date = date.plus(1, DateTimeUnit.DAY)
         }
         error("Geçersiz gün listesi: ${alarm.days}")
+    }
+
+    /**
+     * Kapatılan alarm için önerilen yeniden açılma günü: her gün çalan ya da tek seferlik alarmda
+     * yarın; belirli günlerde çalanda bugünden sonraki ilk tekrar günü.
+     */
+    fun reopenDate(alarm: Alarm, today: kotlinx.datetime.LocalDate): kotlinx.datetime.LocalDate {
+        if (alarm.days.isEmpty() || alarm.days.size == 7) return today.plus(1, DateTimeUnit.DAY)
+        var d = today.plus(1, DateTimeUnit.DAY)
+        repeat(7) {
+            if (d.dayOfWeek.isoDayNumber in alarm.days) return d
+            d = d.plus(1, DateTimeUnit.DAY)
+        }
+        return today.plus(1, DateTimeUnit.DAY)
     }
 }
 
@@ -29,6 +45,17 @@ object Format {
         Language.ES to listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"),
         Language.DE to listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
     )
+    private val longDaysByLang = mapOf(
+        Language.TR to listOf("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"),
+        Language.EN to listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+        Language.FR to listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
+        Language.ES to listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"),
+        Language.DE to listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"),
+    )
+
+    /** Uzun gün adı (ISO: 1 = Pazartesi). */
+    fun dayName(isoDay: Int): String = longDaysByLang.getValue(I18n.language)[isoDay - 1]
+
     private val lettersByLang = mapOf(
         Language.TR to listOf("P", "S", "Ç", "P", "C", "C", "P"),
         Language.EN to listOf("M", "T", "W", "T", "F", "S", "S"),

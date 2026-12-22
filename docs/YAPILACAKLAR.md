@@ -1,8 +1,8 @@
 # Saat — Yapılacaklar
 
-Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
+Durum: **1.0.0 (kararlı) teslim edildi.** Aşağıdaki 1–11 maddeleri 1.0.0 ile birlikte yapıldı; yalnızca "Sonra" bölümü bekliyor.
 
-## 0.11.0 — Büyük ekran (tablet, yatay, masaüstü)
+## ✅ Büyük ekran (tablet, yatay, masaüstü)
 1. **Otomatik düzen:** Ekran 600dp'den genişse ve yataysa menü alt yerine **solda, dikeyde ortalı** dikey şerit olur. Tasarım aynı, yalnızca yönü dikey. Ayar gerekmez.
 2. **Kronometre ve zamanlayıcı:**
    - Yatayda iki sütun: solda kadran; sağda düğmeler ve turlar.
@@ -11,7 +11,7 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
 4. **Ayarlar ve alarm düzenleyici:** geniş ekranda ortada, en fazla ~600dp genişlikte.
 5. **Kontrol:** telefon dikey/yatay, tablet dikey/yatay ve masaüstü penceresinin ekran görüntüleri.
 
-## 0.12.0 — Özellikler
+## ✅ Özellikler
 6. **Zamanlayıcı:** yalnızca saniyeyle kurulabilsin (1 saniye bile). Dakika zorunlu olmasın.
 7. **Çalışma sayacı (Pomodoro):**
    - Varsayılan **gizli** sekme; Ayarlar → Alt menü'den açılır.
@@ -30,7 +30,7 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
      - Düğmeye basılmadan uygulamadan çıkılırsa düğme kaybolur ve alarm kapalı kalır.
      - Düğme bir daha ancak bir alarm yeniden kapatıldığında çıkar.
 
-## 0.12.0 — Hakkında ve bağış
+## ✅ Hakkında ve bağış
 10. **Hakkında:** en alta, imzanın üstüne ayet:
     > "Biz sizi Allah rızası için doyuruyoruz; sizden ne bir karşılık ne de bir teşekkür bekliyoruz." — Kur'an 76:9
 
@@ -39,6 +39,15 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
     - Ayarlar → Yardım grubuna "Geliştiriciyi destekle" düğmesi eklenir; dokununca tarayıcıda https://buymeacoffee.com/ardatugrasesli açılır.
     - Tüm sürümlerde görünür.
     - Play reddederse diye tek bir sabitle gizlenebilecek şekilde yazılır.
+
+## Uygulama notları (1.0.0)
+- Geniş ekran: genişlik ≥ 600dp ve genişlik > yükseklik ise menü solda dikey şerittir. `Proportional` artık genişliğe ve yüksekliğe birlikte bakar (400 × 720 temel).
+- Listeler en fazla 720dp, ayarlar 640dp, alarm düzenleyici 600dp genişlikte ortalanır.
+- Zamanlayıcı hatası: çark eski `onChange`/`value` kopyasını tutuyordu; `rememberUpdatedState` ile düzeldi.
+- Yeniden açma: `Alarm.reopenOn` (ISO tarih). Zamanlama o günden başlar; çalınca alarm açılır ve alan silinir. Elle açınca iptal olur.
+- İşlem sorusu açık alarmda bildirimdeki "Alarmı kapat" düğmesi gösterilmez; soru çalma ekranında çözülür.
+- Çalışma sayacı zamanlayıcı anahtarı: `FOCUS_KEY = -1`. Bugünkü toplam `AppSettings.focusDay/focusTodayMs` içinde tutulur.
+- Bağış satırı: `SHOW_SUPPORT` sabiti (`ui/Settings.kt`).
 
 ## Sonra (sırası gelince)
 - F-Droid hazırlığı: `fastlane/metadata` (açıklamalar, ekran görüntüleri), sürüm etiketleri, bağış alanı.

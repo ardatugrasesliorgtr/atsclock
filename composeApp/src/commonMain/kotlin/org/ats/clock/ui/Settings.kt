@@ -1,5 +1,6 @@
 package org.ats.clock.ui
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
@@ -105,9 +106,12 @@ fun SettingsDialog(controller: SaatController, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         SaatTheme(s) {
             val c = LocalSaat.current
-            Column(Modifier.fillMaxSize().background(c.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(
+                Modifier.fillMaxSize().background(c.background).windowInsetsPadding(WindowInsets.safeDrawing),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
+                    Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(start = 16.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (page != Page.HOME) {
@@ -128,7 +132,10 @@ fun SettingsDialog(controller: SaatController, onDismiss: () -> Unit) {
                     },
                     modifier = Modifier.weight(1f),
                 ) { p ->
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) { Column(Modifier.widthIn(max = 640.dp)) {
                         when (p) {
                             Page.HOME -> Home(controller, onOpen = { page = it }, onDismiss = onDismiss)
                             Page.THEME -> ThemePage(controller)
@@ -143,7 +150,7 @@ fun SettingsDialog(controller: SaatController, onDismiss: () -> Unit) {
                             Page.LOCALE -> LocalePage(controller)
                         }
                         Spacer(Modifier.height(32.dp))
-                    }
+                    } }
                 }
             }
         }
@@ -181,6 +188,8 @@ internal fun Home(controller: SaatController, onOpen: (Page) -> Unit, onDismiss:
             onDismiss()
         }
         MenuRow(Glyph.Info, "Hakkında") { onOpen(Page.ABOUT) }
+        val platform = LocalPlatform.current
+        if (SHOW_SUPPORT) MenuRow(Glyph.Heart, "Geliştiriciyi destekle", chevron = false) { platform.openUrl(SUPPORT_URL) }
     }
 }
 
@@ -923,6 +932,12 @@ internal fun AboutPage() = Inset {
     }
 
     Txt(
+        "Biz sizi Allah rızası için doyuruyoruz; sizden ne bir karşılık ne de bir teşekkür bekliyoruz.",
+        Type.body.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, lineHeight = 24.sp),
+        c.text, Modifier.fillMaxWidth().padding(top = 28.dp, start = 12.dp, end = 12.dp), center = true,
+    )
+    Txt("Kur'an 76:9", Type.small, c.muted, Modifier.fillMaxWidth().padding(top = 6.dp), center = true)
+    Txt(
         t("❤️ ile {0} tarafından yapıldı", "Arda Tuğra SESLİ"),
         Type.body, c.muted, Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), center = true, translate = false,
     )
@@ -943,4 +958,10 @@ private fun BackgroundSwatch(selected: Boolean, brush: Brush, description: Strin
 private fun <T> Options(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
     ChoiceGroup(options, selected, onSelect)
 
-const val APP_VERSION = "0.10.0"
+const val APP_VERSION = "1.0.0"
+
+/** "Geliştiriciyi destekle" satırı. Play reddederse yalnızca bunu false yapmak yeter. */
+const val SHOW_SUPPORT = true
+
+/** Geliştiriciye destek sayfası (tarayıcıda açılır). */
+const val SUPPORT_URL = "https://buymeacoffee.com/ardatugrasesli"

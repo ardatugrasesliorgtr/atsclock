@@ -33,6 +33,7 @@ class SaatController(
     val ringing: StateFlow<RingInfo?> = _ringing.asStateFlow()
 
     val timer = MutableStateFlow(TimerState())
+    val focus = MutableStateFlow(FocusState())
     val stopwatch = MutableStateFlow(StopwatchState())
 
     fun now(): Long = clock.now().toEpochMilliseconds()
@@ -44,7 +45,7 @@ class SaatController(
 
     /** En yakın açık alarm ve çalacağı an (epoch ms); yoksa null. Widget'lar kullanır. */
     fun nextAlarm(): Pair<Alarm, Long>? =
-        _alarms.value.filter { it.enabled }.map { it to nextTrigger(it) }.minByOrNull { it.second }
+        _alarms.value.filter { it.active }.map { it to nextTrigger(it) }.minByOrNull { it.second }
 
     // ---------- Alarmlar ----------
 
@@ -78,20 +79,32 @@ class SaatController(
     }
 
     fun setEnabled(id: Int, enabled: Boolean) {
-        _alarms.value.firstOrNull { it.id == id }?.let { save(it.copy(enabled = enabled)) }
+        _alarms.value.firstOrNull { it.id == id }?.let { save(it.copy(enabled = enabled, reopenOn = null)) }
+    }
+
+    fun today(): kotlinx.datetime.LocalDate = clock.now().toLocalDateTime(zone()).date
+
+    /** Kapalı alarm için önerilen yeniden açılma günü. */
+    fun reopenDate(alarm: Alarm): kotlinx.datetime.LocalDate = AlarmMath.reopenDate(alarm, today())
+
+    /** Kapalı alarmı önerilen günde kendiliğinden yeniden açılacak şekilde kurar. */
+    fun scheduleReopen(id: Int) {
+        val a = _alarms.value.firstOrNull { it.id == id } ?: return
+        save(a.copy(enabled = false, reopenOn = reopenDate(a).toString()))
     }
 
     /** Açılışta, yeniden başlatmada ve saat dilimi değişince çağrılır. */
     fun rescheduleAll() = _alarms.value.forEach(::apply)
 
     private fun apply(a: Alarm) {
-        if (a.enabled) scheduler.set(a.id, nextTrigger(a), a.label) else scheduler.cancel(a.id)
+        if (a.active) scheduler.set(a.id, nextTrigger(a), a.label) else scheduler.cancel(a.id)
     }
 
     // ---------- Çalma ----------
 
     /** Platform bir alarmı tetiklediğinde çağırır. */
     fun onFired(key: Int, label: String) {
+        if (key == FOCUS_KEY) { onFocusFired(); return }
         val alarm = _alarms.value.firstOrNull { it.id == key }.takeIf { key != TIMER_KEY }
         val st = _settings.value
         _ringing.value = RingInfo(
@@ -99,12 +112,19 @@ class SaatController(
             label = label.ifBlank { if (key == TIMER_KEY) "Süre doldu" else "Alarm" },
             ringtoneUri = alarm?.ringtoneUri ?: st.ringtoneUri,
             vibrate = alarm?.vibrate ?: st.vibrate,
+            mathChallenge = alarm?.mathChallenge == true,
         )
         if (key == TIMER_KEY) {
             timer.update { TimerState(durationMs = it.durationMs) }
             return
         }
-        val a = _alarms.value.firstOrNull { it.id == key } ?: return
+        var a = _alarms.value.firstOrNull { it.id == key } ?: return
+        if (a.reopenOn != null) {
+            // Yeniden açılma günü geldi: alarm artık normal şekilde açık.
+            a = a.copy(enabled = true, reopenOn = null)
+            _alarms.update { list -> list.map { if (it.id == key) a else it } }
+            persistAlarms()
+        }
         if (a.days.isEmpty()) {
             _alarms.update { list -> list.map { if (it.id == key) it.copy(enabled = false) else it } }
             persistAlarms()
@@ -145,6 +165,72 @@ class SaatController(
     fun resetTimer() {
         scheduler.cancel(TIMER_KEY)
         timer.update { TimerState(durationMs = it.durationMs) }
+    }
+
+    // ---------- Çalışma sayacı ----------
+
+    private fun focusDuration(phase: FocusPhase): Long =
+        (if (phase == FocusPhase.WORK) _settings.value.focusWorkMin else _settings.value.focusBreakMin) * 60_000L
+
+    fun focusRemaining(f: FocusState = focus.value): Long =
+        f.endAt?.let { (it - now()).coerceAtLeast(0) } ?: f.pausedRemaining ?: focusDuration(f.phase)
+
+    fun focusTotal(f: FocusState = focus.value): Long = focusDuration(f.phase)
+
+    fun startFocus() {
+        val f = focus.value
+        val remaining = f.pausedRemaining ?: focusDuration(f.phase)
+        val end = now() + remaining
+        focus.value = f.copy(endAt = end, pausedRemaining = null)
+        scheduler.set(FOCUS_KEY, end, if (f.phase == FocusPhase.WORK) "Mola zamanı" else "Çalışma zamanı")
+    }
+
+    fun pauseFocus() {
+        val end = focus.value.endAt ?: return
+        scheduler.cancel(FOCUS_KEY)
+        focus.update { it.copy(endAt = null, pausedRemaining = (end - now()).coerceAtLeast(0)) }
+    }
+
+    /** Durdur ve başa al; çalışırken geçen süre bugünkü toplama eklenir. */
+    fun resetFocus() {
+        val f = focus.value
+        scheduler.cancel(FOCUS_KEY)
+        if (f.phase == FocusPhase.WORK && !f.isIdle) addFocusTime(focusDuration(FocusPhase.WORK) - focusRemaining(f))
+        focus.value = FocusState()
+    }
+
+    /** Sıradaki aşamaya geç (çalışma ↔ mola), beklemede başlar. */
+    fun skipFocusPhase() {
+        val f = focus.value
+        scheduler.cancel(FOCUS_KEY)
+        if (f.phase == FocusPhase.WORK && !f.isIdle) addFocusTime(focusDuration(FocusPhase.WORK) - focusRemaining(f))
+        focus.value = nextPhase(f)
+    }
+
+    private fun nextPhase(f: FocusState) =
+        if (f.phase == FocusPhase.WORK) FocusState(FocusPhase.BREAK, round = f.round)
+        else FocusState(FocusPhase.WORK, round = f.round + 1)
+
+    private fun onFocusFired() {
+        val f = focus.value
+        if (f.phase == FocusPhase.WORK) addFocusTime(focusDuration(FocusPhase.WORK))
+        val st = _settings.value
+        _ringing.value = RingInfo(
+            key = FOCUS_KEY,
+            label = if (f.phase == FocusPhase.WORK) "Mola zamanı" else "Çalışma zamanı",
+            ringtoneUri = st.ringtoneUri,
+            vibrate = st.vibrate,
+        )
+        focus.value = nextPhase(f)
+    }
+
+    /** Bugün toplam çalışma süresi (ms). */
+    fun focusToday(): Long = _settings.value.let { if (it.focusDay == today().toString()) it.focusTodayMs else 0L }
+
+    private fun addFocusTime(ms: Long) {
+        if (ms <= 0) return
+        val day = today().toString()
+        updateSettings { if (it.focusDay == day) it.copy(focusTodayMs = it.focusTodayMs + ms) else it.copy(focusDay = day, focusTodayMs = ms) }
     }
 
     // ---------- Kronometre ----------
@@ -225,6 +311,8 @@ class SaatController(
     companion object {
         /** Zamanlayıcının ayrılmış anahtarı; alarm kimlikleri 1'den başlar. */
         const val TIMER_KEY = 0
+        /** Çalışma sayacı. Erteleme yok. */
+        const val FOCUS_KEY = -1
         private const val ALARMS_FILE = "alarms.json"
         private const val SETTINGS_FILE = "settings.json"
 

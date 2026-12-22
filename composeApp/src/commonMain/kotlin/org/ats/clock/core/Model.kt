@@ -18,7 +18,14 @@ data class Alarm(
     val ringtoneUri: String? = null,
     val ringtoneName: String? = null,
     val vibrate: Boolean = true,
-)
+    /** Kapalı alarmın kendiliğinden yeniden açılacağı gün (ISO tarih, "2026-12-24"); null: yok. */
+    val reopenOn: String? = null,
+    /** Kapatmak için basit bir işlem sorulsun mu (Ertele her zaman sorusuz). */
+    val mathChallenge: Boolean = false,
+) {
+    /** Çalacak mı: açık ya da yeniden açılmayı bekliyor. */
+    val active: Boolean get() = enabled || reopenOn != null
+}
 
 @Serializable
 enum class ThemeMode { SYSTEM, DARK, AMOLED, LIGHT }
@@ -39,7 +46,9 @@ const val MONO_ACCENT: Long = 0L
 
 /** Alt menü sekmeleri. */
 @Serializable
-enum class Tab(val title: String) { WORLD("Dünya saati"), STOPWATCH("Kronometre"), ALARM("Alarm"), TIMER("Zamanlayıcı") }
+enum class Tab(val title: String) {
+    WORLD("Dünya saati"), STOPWATCH("Kronometre"), ALARM("Alarm"), TIMER("Zamanlayıcı"), FOCUS("Çalışma"),
+}
 
 @Serializable
 data class AppSettings(
@@ -89,6 +98,11 @@ data class AppSettings(
     val secondHandColor: Long = 0L,
     /** Dijital uygulamacıkta saniye. */
     val digitalSeconds: Boolean = false,
+    /** Çalışma sayacı: süreler (dakika) ve bugünkü toplam çalışma. */
+    val focusWorkMin: Int = 25,
+    val focusBreakMin: Int = 5,
+    val focusDay: String = "",
+    val focusTodayMs: Long = 0L,
     /** "Keep Android Open" bilgilendirmesi bir kez gösterildi mi. */
     val keepOpenShown: Boolean = false,
     /** Ayar dosyası sürümü; [SaatController.migrate] kullanır. */
@@ -102,7 +116,23 @@ data class RingInfo(
     /** null: sistemin varsayılan alarm sesi. */
     val ringtoneUri: String? = null,
     val vibrate: Boolean = true,
+    /** Kapatmadan önce işlem sorusu. */
+    val mathChallenge: Boolean = false,
 )
+
+enum class FocusPhase { WORK, BREAK }
+
+/** Çalışma sayacının anlık durumu (kalıcı değil; zamanlayıcı gibi). */
+data class FocusState(
+    val phase: FocusPhase = FocusPhase.WORK,
+    val endAt: Long? = null,
+    val pausedRemaining: Long? = null,
+    val round: Int = 1,
+) {
+    val isRunning get() = endAt != null
+    val isPaused get() = endAt == null && pausedRemaining != null
+    val isIdle get() = endAt == null && pausedRemaining == null
+}
 
 data class TimerState(
     val durationMs: Long = 5 * 60_000L,

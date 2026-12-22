@@ -1,5 +1,6 @@
 package org.ats.clock.ui
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +40,7 @@ fun KeepAndroidOpenDialog(onDismiss: () -> Unit) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val shape = RoundedCornerShape(Radius.card)
                 Column(
-                    Modifier.fillMaxWidth().clip(shape).background(c.background).border(1.dp, c.outline, shape)
+                    Modifier.widthIn(max = 520.dp).fillMaxWidth().clip(shape).background(c.background).border(1.dp, c.outline, shape)
                         .verticalScroll(rememberScrollState()).padding(24.dp),
                 ) {
                     Box(
