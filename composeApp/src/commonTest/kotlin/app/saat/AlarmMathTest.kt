@@ -1,0 +1,81 @@
+package app.saat
+
+import app.saat.core.Alarm
+import app.saat.core.AlarmMath
+import app.saat.core.AlarmScheduler
+import app.saat.core.FileStore
+import app.saat.core.Format
+import app.saat.core.SaatController
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+
+class AlarmMathTest {
+    // 2026-12-22 bir Salı.
+    private val tue0700 = LocalDateTime(2026, 12, 22, 7, 0)
+
+    @Test fun oneShotLaterToday() {
+        val next = AlarmMath.nextOccurrence(Alarm(hour = 8, minute = 30), tue0700)
+        assertEquals(LocalDateTime(2026, 12, 22, 8, 30), next)
+    }
+
+    @Test fun oneShotPassedGoesTomorrow() {
+        val next = AlarmMath.nextOccurrence(Alarm(hour = 6, minute = 56), tue0700)
+        assertEquals(LocalDateTime(2026, 12, 23, 6, 56), next)
+    }
+
+    @Test fun sameMinuteIsNotNow() {
+        val next = AlarmMath.nextOccurrence(Alarm(hour = 7, minute = 0), tue0700)
+        assertEquals(LocalDateTime(2026, 12, 23, 7, 0), next)
+    }
+
+    @Test fun weekdaysSkipWeekend() {
+        val fri2200 = LocalDateTime(2026, 12, 25, 22, 0)
+        val next = AlarmMath.nextOccurrence(Alarm(hour = 8, minute = 30, days = setOf(1, 2, 3, 4, 5)), fri2200)
+        assertEquals(LocalDateTime(2026, 12, 28, 8, 30), next) // Pazartesi
+    }
+
+    @Test fun singleDayNextWeek() {
+        // Yalnızca Salı, saati geçmiş -> bir hafta sonra
+        val next = AlarmMath.nextOccurrence(Alarm(hour = 6, minute = 0, days = setOf(2)), tue0700)
+        assertEquals(LocalDateTime(2026, 12, 29, 6, 0), next)
+    }
+
+    @Test fun formats() {
+        assertEquals("Her gün", Format.days((1..7).toSet()))
+        assertEquals("Hafta içi", Format.days(setOf(1, 2, 3, 4, 5)))
+        assertEquals("Pzt, Çar", Format.days(setOf(3, 1)))
+        assertEquals("1 sa 2 dk sonra", Format.remaining(62 * 60_000L))
+        assertEquals("1 dk sonra", Format.remaining(10_000))
+        assertEquals("01:05.20", Format.stopwatch(65_200))
+        assertEquals("05:00", Format.countdown(300_000))
+    }
+
+    @Test fun oneShotDisablesAfterFiring() {
+        val sched = FakeScheduler()
+        val c = SaatController(MemFiles(), sched, FixedClock(Instant.parse("2026-12-22T07:00:00Z")), { TimeZone.UTC })
+        c.save(Alarm(hour = 8, minute = 0))
+        assertEquals(Instant.parse("2026-12-22T08:00:00Z").toEpochMilliseconds(), sched.pending[1])
+        c.onFired(1, "")
+        assertFalse(c.alarms.value.single().enabled)
+        c.dismiss()
+        assertNull(c.ringing.value)
+    }
+
+    private class FixedClock(val t: Instant) : Clock { override fun now() = t }
+    private class MemFiles : FileStore {
+        val m = mutableMapOf<String, String>()
+        override fun read(name: String) = m[name]
+        override fun write(name: String, text: String) { m[name] = text }
+    }
+    private class FakeScheduler : AlarmScheduler {
+        val pending = mutableMapOf<Int, Long>()
+        override fun set(key: Int, triggerAtMillis: Long, label: String) { pending[key] = triggerAtMillis }
+        override fun cancel(key: Int) { pending.remove(key) }
+    }
+}

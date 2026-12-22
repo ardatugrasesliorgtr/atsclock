@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppCompat yok: çerçeve teması API 21'den beri var, APK küçük kalır. -->
+    <style name="Theme.Saat" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+    <color name="bg">#0A0A0C</color>
+</resources>
