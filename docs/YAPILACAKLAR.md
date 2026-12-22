@@ -20,9 +20,11 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
    - Alarm başına isteğe bağlı, varsayılan kapalı.
    - Basit toplama ve çıkarma.
    - "Ertele" her zaman sorusuz çalışır.
-9. **Yalnızca bugün için kapat:** Tekrarlayan bir alarm kapatılınca, bir sonraki gününde kendiliğinden yeniden açılır.
-   - Kart, "Yarın 06.56'da yeniden açılacak" gibi bir not gösterir.
-   - Tek seferlik alarmlar eskisi gibi tamamen kapanır.
+9. **"… için yeniden aç":** Bir alarm kapatılınca kartın altında "Perşembe için yeniden aç" gibi bir düğme çıkar.
+   - Önerilen gün, alarmın tekrar günlerine göre bir sonraki çalacağı gündür. Örnek: alarm Salı ve Perşembe çalıyor, bugün Salı ve alarm kapatıldı → "Perşembe için yeniden aç".
+   - Tek seferlik alarmda önerilen gün "yarın" olur.
+   - Düğmeye dokununca gün seçilebilir (Pzt…Paz kutucukları).
+   - Seçilen gün gelince alarm kendiliğinden yeniden açılır ve o gün çalar. Kartta "Perşembe 06.00'da yeniden açılacak" notu görünür.
 
 ## 0.12.0 — Hakkında ve bağış
 10. **Hakkında:** en alta, imzanın üstüne ayet:
@@ -30,7 +32,7 @@ Durum: 0.10.0 teslim edildi. Arda "yap" deyince sırayla uygulanır.
 
     Diğer dillerde bilinen meallerden alınır (EN Sahih International, FR Hamidullah, ES Cortés, DE Bubenheim/Elyas). Arda yayından önce kontrol eder.
 11. **Bağış:**
-    - Ayarlar → Yardım grubuna "Geliştiriciyi destekle" satırı eklenir; https://buymeacoffee.com/ardatugrasesli adresini tarayıcıda açar. Hakkında'daki İletişim kartına da eklenir.
+    - Ayarlar → Yardım grubuna "Geliştiriciyi destekle" düğmesi eklenir; dokununca tarayıcıda https://buymeacoffee.com/ardatugrasesli açılır. Hakkında'daki İletişim kartına da eklenir.
     - Tüm sürümlerde görünür.
     - Play reddederse diye tek bir sabitle gizlenebilecek şekilde yazılır.
 
